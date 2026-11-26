@@ -31,7 +31,7 @@ export interface ProductStats {
 }
 
 export function useStorehouseViewModel() {
-  const { selectedWarehouse, warehouses, isLoading: isWarehouseLoading } = useWarehouseContext()
+  const { selectedWarehouse, isLoading: isWarehouseLoading } = useWarehouseContext()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [subcategories, setSubcategories] = useState<Subcategory[]>([])
@@ -202,14 +202,18 @@ export function useStorehouseViewModel() {
     refresh()
   }, [refresh])
 
-  const loadProductsForExport = () => productService.getAllMatching({
+  const exportFilters = {
     categoryIds: selectedCategoryIds,
     subcategoryIds: selectedSubcategoryIds,
     search: activeSearch,
     isActive: isActiveFilter,
-    warehouseId: selectedWarehouse?.id,
-    warehouseIds: selectedWarehouse ? undefined : warehouses.map((warehouse) => warehouse.id),
-  })
+  }
+
+  const loadCatalogForExport = () => productService.getAllMatching(exportFilters)
+
+  const loadWarehouseForExport = () => selectedWarehouse
+    ? productService.getAllMatching({ ...exportFilters, warehouseId: selectedWarehouse.id })
+    : Promise.resolve([])
 
   // Filter subcategories based on selected categories
   const filteredSubcategories = selectedCategoryIds.length > 0
@@ -240,7 +244,9 @@ export function useStorehouseViewModel() {
     clearCategoryFilters,
     clearSubcategoryFilters,
     deleteProduct,
-    loadProductsForExport,
+    loadCatalogForExport,
+    loadWarehouseForExport,
+    selectedWarehouse,
     isWarehouseLoading,
     updateAllStatus,
     refresh,

@@ -70,7 +70,9 @@ export function StorehouseContent() {
     statusFilter,
     setStatusFilter,
     deleteProduct,
-    loadProductsForExport,
+    loadCatalogForExport,
+    loadWarehouseForExport,
+    selectedWarehouse,
     isWarehouseLoading,
     updateAllStatus,
   } = useStorehouseViewModel()
@@ -92,7 +94,9 @@ export function StorehouseContent() {
     }
   }
 
-  const { handleExportCSV, isExporting } = useProductCsvExport(loadProductsForExport, "almacen")
+  const catalogExport = useProductCsvExport(loadCatalogForExport, "almacen_catalogo")
+  const warehouseExport = useProductCsvExport(loadWarehouseForExport, "almacen_bodegon")
+  const isExporting = catalogExport.isExporting || warehouseExport.isExporting
 
   // Import CSV state and functions
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -733,9 +737,16 @@ export function StorehouseContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExportCSV} disabled={isExporting || isLoading || isWarehouseLoading}>
+              <DropdownMenuItem
+                onClick={warehouseExport.handleExportCSV}
+                disabled={isExporting || isLoading || isWarehouseLoading || !selectedWarehouse}
+              >
                 <Download className="mr-2 h-4 w-4" />
-                {isExporting ? "Exportando…" : "Exportar CSV"}
+                {warehouseExport.isExporting ? "Exportando…" : "Exportar bodegón seleccionado (CSV)"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={catalogExport.handleExportCSV} disabled={isExporting || isLoading}>
+                <Download className="mr-2 h-4 w-4" />
+                {catalogExport.isExporting ? "Exportando…" : "Exportar catálogo completo (CSV)"}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleImportClick} disabled={isImporting}>
                 <Upload className="mr-2 h-4 w-4" />
