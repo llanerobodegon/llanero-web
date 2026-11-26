@@ -92,10 +92,34 @@ function mapRowToProduct(row: any): Product {
   }
 }
 
+interface ProductFilters {
+  search?: string
+  categoryIds?: string[]
+  subcategoryIds?: string[]
+  warehouseId?: string
+  warehouseIds?: string[]
+  isActive?: boolean
+}
+
 class ProductService {
+  async getAllMatching(filters: ProductFilters): Promise<Product[]> {
+    const pageSize = 100
+    const firstPage = await this.getPaginated({ page: 1, pageSize }, filters)
+    const products = new Map(firstPage.data.map((product) => [product.id, product]))
+
+    for (let page = 2; page <= firstPage.totalPages; page++) {
+      const result = await this.getPaginated({ page, pageSize }, filters)
+      for (const product of result.data) {
+        products.set(product.id, product)
+      }
+    }
+
+    return [...products.values()]
+  }
+
   async getPaginated(
     params: PaginationParams,
-    filters?: { search?: string; categoryIds?: string[]; subcategoryIds?: string[]; warehouseId?: string; warehouseIds?: string[]; isActive?: boolean }
+    filters?: ProductFilters
   ): Promise<PaginatedResponse<Product>> {
     const { page, pageSize } = params
     const from = (page - 1) * pageSize
@@ -160,6 +184,7 @@ class ProductService {
         )
       `)
       .order("created_at", { ascending: false })
+      .order("id")
       .range(from, to)
 
     if (filters?.categoryIds && filters.categoryIds.length > 0) {
@@ -195,7 +220,7 @@ class ProductService {
 
   private async getPaginatedByWarehouse(
     params: PaginationParams,
-    filters: { search?: string; categoryIds?: string[]; subcategoryIds?: string[]; warehouseId?: string; warehouseIds?: string[]; isActive?: boolean }
+    filters: ProductFilters
   ): Promise<PaginatedResponse<Product>> {
     const { page, pageSize } = params
     const from = (page - 1) * pageSize
@@ -233,38 +258,11 @@ class ProductService {
       )
     `
 
-    // Count query - use products join when filtering by isActive
-    const countSelect = filters.isActive !== undefined
-      ? "products!inner(id)"
-      : "product_id"
-    let countQuery = supabase
-      .from("warehouse_products")
-      .select(countSelect, { count: "exact", head: true })
-
-    if (filters.warehouseId) {
-      countQuery = countQuery.eq("warehouse_id", filters.warehouseId)
-    } else if (filters.warehouseIds && filters.warehouseIds.length > 0) {
-      countQuery = countQuery.in("warehouse_id", filters.warehouseIds)
-    }
-    if (filters.isActive !== undefined) {
-      countQuery = countQuery.eq("products.is_active", filters.isActive)
-    }
-
-    const { count: totalCount, error: countError } = await countQuery
-
-    if (countError) {
-      console.error("Error counting warehouse products:", countError)
-      throw new Error("Failed to count products")
-    }
-
-    if (totalCount === 0) {
-      return { data: [], totalCount: 0, page, pageSize, totalPages: 0 }
-    }
-
-    // Data query - filter by warehouse directly, no need for separate product ID fetch
     let dataQuery = supabase
       .from("warehouse_products")
-      .select(selectFields)
+      .select(selectFields, { count: "exact" })
+      .order("warehouse_id")
+      .order("product_id")
       .range(from, to)
 
     if (filters.warehouseId) {
@@ -286,7 +284,7 @@ class ProductService {
       dataQuery = dataQuery.eq("products.is_active", filters.isActive)
     }
 
-    const { data, error } = await dataQuery
+    const { data, count: totalCount, error } = await dataQuery
 
     if (error) {
       console.error("Error fetching products by warehouse:", JSON.stringify(error))

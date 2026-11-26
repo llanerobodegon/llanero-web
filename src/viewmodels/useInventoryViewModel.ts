@@ -220,6 +220,15 @@ export function useInventoryViewModel() {
     fetchStats()
   }, [fetchProducts, fetchStats, pagination.page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter])
 
+  const loadProductsForExport = () => productService.getAllMatching({
+    categoryIds: selectedCategoryIds,
+    subcategoryIds: selectedSubcategoryIds,
+    search: activeSearch,
+    isActive: isActiveFilter,
+    warehouseId,
+    warehouseIds: allWarehouseIds,
+  })
+
   // Filter subcategories based on selected categories
   const filteredSubcategories = selectedCategoryIds.length > 0
     ? subcategories.filter((s) => selectedCategoryIds.includes(s.categoryId))
@@ -249,6 +258,7 @@ export function useInventoryViewModel() {
     clearCategoryFilters,
     clearSubcategoryFilters,
     deleteProduct,
+    loadProductsForExport,
     refresh,
   }
 }

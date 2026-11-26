@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { productService, Product } from "@/src/services/product.service"
 import { categoryService } from "@/src/services/category.service"
 import { subcategoryService } from "@/src/services/subcategory.service"
+import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 
 interface PaginationState {
   page: number
@@ -30,6 +31,7 @@ export interface ProductStats {
 }
 
 export function useStorehouseViewModel() {
+  const { selectedWarehouse, warehouses, isLoading: isWarehouseLoading } = useWarehouseContext()
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [subcategories, setSubcategories] = useState<Subcategory[]>([])
@@ -200,6 +202,15 @@ export function useStorehouseViewModel() {
     refresh()
   }, [refresh])
 
+  const loadProductsForExport = () => productService.getAllMatching({
+    categoryIds: selectedCategoryIds,
+    subcategoryIds: selectedSubcategoryIds,
+    search: activeSearch,
+    isActive: isActiveFilter,
+    warehouseId: selectedWarehouse?.id,
+    warehouseIds: selectedWarehouse ? undefined : warehouses.map((warehouse) => warehouse.id),
+  })
+
   // Filter subcategories based on selected categories
   const filteredSubcategories = selectedCategoryIds.length > 0
     ? subcategories.filter((s) => selectedCategoryIds.includes(s.categoryId))
@@ -229,6 +240,8 @@ export function useStorehouseViewModel() {
     clearCategoryFilters,
     clearSubcategoryFilters,
     deleteProduct,
+    loadProductsForExport,
+    isWarehouseLoading,
     updateAllStatus,
     refresh,
   }

@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent } from "@/components/ui/card"
+import { useProductCsvExport } from "@/src/hooks/useProductCsvExport"
 
 export function StorehouseContent() {
   const router = useRouter()
@@ -69,6 +70,8 @@ export function StorehouseContent() {
     statusFilter,
     setStatusFilter,
     deleteProduct,
+    loadProductsForExport,
+    isWarehouseLoading,
     updateAllStatus,
   } = useStorehouseViewModel()
 
@@ -89,56 +92,7 @@ export function StorehouseContent() {
     }
   }
 
-  // Export products to CSV
-  const handleExportCSV = () => {
-    const headers = ["Nombre", "Descripción", "SKU", "Código de barras", "Precio", "Categoría", "Subcategoría", "Estado", "Imágenes"]
-
-    const csvRows = [
-      headers.join(","),
-      ...products.map((product) => {
-        let imageUrlsArray: string[] = []
-        if (Array.isArray(product.imageUrls)) {
-          imageUrlsArray = product.imageUrls.map((url) => {
-            if (typeof url === "string" && url.startsWith("[")) {
-              try {
-                const parsed = JSON.parse(url)
-                return Array.isArray(parsed) ? parsed[0] : url
-              } catch {
-                return url
-              }
-            }
-            return url
-          })
-        }
-
-        const row = [
-          `"${product.name.replace(/"/g, '""')}"`,
-          product.description ? `"${product.description.replace(/"/g, '""')}"` : "",
-          product.sku ? `"${product.sku}"` : "",
-          product.barcode ? `"${product.barcode}"` : "",
-          product.price.toFixed(2),
-          product.category?.name ? `"${product.category.name}"` : "",
-          product.subcategory?.name ? `"${product.subcategory.name}"` : "",
-          product.isActive ? "Activo" : "Inactivo",
-          imageUrlsArray.length > 0 ? `"${imageUrlsArray.join("|")}"` : "",
-        ]
-        return row.join(",")
-      }),
-    ]
-
-    const csvContent = csvRows.join("\n")
-    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.setAttribute("href", url)
-    link.setAttribute("download", `almacen_${new Date().toISOString().split("T")[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-
-    toast.success("Productos exportados correctamente")
-  }
+  const { handleExportCSV, isExporting } = useProductCsvExport(loadProductsForExport, "almacen")
 
   // Import CSV state and functions
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -779,9 +733,9 @@ export function StorehouseContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleExportCSV}>
+              <DropdownMenuItem onClick={handleExportCSV} disabled={isExporting || isLoading || isWarehouseLoading}>
                 <Download className="mr-2 h-4 w-4" />
-                Exportar CSV
+                {isExporting ? "Exportando…" : "Exportar CSV"}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleImportClick} disabled={isImporting}>
                 <Upload className="mr-2 h-4 w-4" />
