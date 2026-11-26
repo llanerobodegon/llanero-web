@@ -14,6 +14,7 @@ export interface OrderItem {
   id: string
   productId: string
   productName: string
+  productSku: string | null
   productImageUrl: string | null
   quantity: number
   unitPriceUsd: number
@@ -219,6 +220,7 @@ function mapRowToOrder(row: any): Order {
       id: string
       product_id: string
       product_name: string
+      product_sku: string | null
       product_image_url: string | null
       quantity: number
       unit_price_usd: string
@@ -229,6 +231,7 @@ function mapRowToOrder(row: any): Order {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
+      productSku: item.product_sku ?? null,
       productImageUrl: item.product_image_url,
       quantity: item.quantity,
       unitPriceUsd: parseFloat(item.unit_price_usd),
@@ -353,6 +356,7 @@ class OrdersService {
           id,
           product_id,
           product_name,
+          product_sku,
           product_image_url,
           quantity,
           unit_price_usd,
