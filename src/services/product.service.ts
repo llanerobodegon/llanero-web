@@ -549,7 +549,7 @@ class ProductService {
     }
   }
 
-  async getStats(filters?: { warehouseId?: string; warehouseIds?: string[] }): Promise<{ total: number; active: number; inactive: number }> {
+  async getStats(filters?: { warehouseId?: string; warehouseIds?: string[] }): Promise<{ total: number; active: number; inactive: number; unavailable: number }> {
     const hasWarehouseFilter = filters?.warehouseId || (filters?.warehouseIds && filters.warehouseIds.length > 0)
 
     if (hasWarehouseFilter) {
@@ -563,18 +563,24 @@ class ProductService {
         return query
       }
 
-      const [totalResult, activeResult] = await Promise.all([
+      const [totalResult, activeResult, unavailableResult] = await Promise.all([
         applyWarehouseFilter(
           supabase.from("warehouse_products").select("product_id", { count: "exact", head: true })
         ),
         applyWarehouseFilter(
           supabase.from("warehouse_products").select("products!inner(id)", { count: "exact", head: true }).eq("products.is_active", true)
         ),
+        filters?.warehouseId ? supabase.from("warehouse_products")
+          .select("products!inner(id)", { count: "exact", head: true })
+          .eq("warehouse_id", filters.warehouseId).eq("products.is_active", true).not("is_available", "is", true)
+          : null,
       ])
 
       const total = totalResult.count || 0
       const active = activeResult.count || 0
-      return { total, active, inactive: total - active }
+      if (unavailableResult?.error) throw unavailableResult.error
+      const unavailable = unavailableResult?.count ?? 0
+      return { total, active: active - unavailable, inactive: total - active, unavailable }
     }
 
     const [totalResult, activeResult] = await Promise.all([
@@ -584,7 +590,7 @@ class ProductService {
 
     const total = totalResult.count || 0
     const active = activeResult.count || 0
-    return { total, active, inactive: total - active }
+    return { total, active, inactive: total - active, unavailable: 0 }
   }
 }
 

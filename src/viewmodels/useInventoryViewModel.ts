@@ -29,14 +29,15 @@ export interface ProductStats {
   total: number
   active: number
   inactive: number
+  unavailable: number
 }
 
-type StockStatus = "active" | "inactive" | "available" | "unavailable" | null
+type StockStatus = "active" | "inactive" | "unavailable" | null
 
 function statusFilters(status: StockStatus) {
   return {
     isActive: status === null ? undefined : status !== "inactive",
-    isAvailableInWarehouse: status === "available" ? true : status === "unavailable" ? false : undefined,
+    isAvailableInWarehouse: status === "active" ? true : status === "unavailable" ? false : undefined,
   }
 }
 
@@ -45,7 +46,7 @@ export function useInventoryViewModel() {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [subcategories, setSubcategories] = useState<Subcategory[]>([])
-  const [stats, setStats] = useState<ProductStats>({ total: 0, active: 0, inactive: 0 })
+  const [stats, setStats] = useState<ProductStats>({ total: 0, active: 0, inactive: 0, unavailable: 0 })
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
@@ -53,7 +54,7 @@ export function useInventoryViewModel() {
   const [searchInput, setSearchInput] = useState("")
   const [activeSearch, setActiveSearch] = useState("")
   const [chosenStatus, setStatusFilter] = useState<StockStatus>(null)
-  const statusFilter = !selectedWarehouse && (chosenStatus === "available" || chosenStatus === "unavailable")
+  const statusFilter = !selectedWarehouse && chosenStatus === "unavailable"
     ? null : chosenStatus
   const [pagination, setPagination] = useState<PaginationState>({
     page: 1,

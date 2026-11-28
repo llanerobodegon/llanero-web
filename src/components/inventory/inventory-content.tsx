@@ -853,7 +853,7 @@ export function InventoryContent() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${selectedWarehouse ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <Card
           className={`cursor-pointer transition-colors ${statusFilter === "active" ? "bg-muted/60 ring-1 ring-border" : "bg-muted/30 hover:bg-muted/50"}`}
           onClick={() => setStatusFilter(statusFilter === "active" ? null : "active")}
@@ -863,7 +863,7 @@ export function InventoryContent() {
               <PackageCheck className="h-5 w-5 text-green-500" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Activos en catálogo</p>
+              <p className="text-sm text-muted-foreground">{selectedWarehouse ? "Activos en este bodegón" : "Activos en catálogo"}</p>
               <p className="text-2xl font-bold">{stats.active}</p>
             </div>
           </CardContent>
@@ -882,6 +882,22 @@ export function InventoryContent() {
             </div>
           </CardContent>
         </Card>
+        {selectedWarehouse && (
+          <Card
+            className={`cursor-pointer transition-colors ${statusFilter === "unavailable" ? "bg-muted/60 ring-1 ring-border" : "bg-muted/30 hover:bg-muted/50"}`}
+            onClick={() => setStatusFilter(statusFilter === "unavailable" ? null : "unavailable")}
+          >
+            <CardContent className="flex items-center gap-4 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10">
+                <PackageX className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">No disponibles en este bodegón</p>
+                <p className="text-2xl font-bold">{stats.unavailable}</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Action Section */}
@@ -998,9 +1014,8 @@ export function InventoryContent() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" aria-label="Filtrar por estado">
               <Filter className="h-4 w-4" />
-              {statusFilter === "available" ? "Activos en este bodegón"
-                : statusFilter === "unavailable" ? "No disponibles"
-                : statusFilter === "active" ? "Activos en catálogo"
+              {statusFilter === "unavailable" ? "No disponibles"
+                : statusFilter === "active" ? (selectedWarehouse ? "Activos en este bodegón" : "Activos en catálogo")
                 : statusFilter === "inactive" ? "Inactivos en catálogo" : "Estado"}
             </Button>
           </DropdownMenuTrigger>
@@ -1009,11 +1024,12 @@ export function InventoryContent() {
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup value={statusFilter ?? "all"}>
               <DropdownMenuRadioItem value="all" onSelect={() => setStatusFilter(null)}>Todos</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="active" onSelect={() => setStatusFilter("active")}>Activos en catálogo</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="active" onSelect={() => setStatusFilter("active")}>
+                {selectedWarehouse ? "Activos en este bodegón" : "Activos en catálogo"}
+              </DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="inactive" onSelect={() => setStatusFilter("inactive")}>Inactivos en catálogo</DropdownMenuRadioItem>
               {selectedWarehouse && <>
                 <DropdownMenuSeparator />
-                <DropdownMenuRadioItem value="available" onSelect={() => setStatusFilter("available")}>Activos en este bodegón</DropdownMenuRadioItem>
                 <DropdownMenuRadioItem value="unavailable" onSelect={() => setStatusFilter("unavailable")}>No disponibles en este bodegón</DropdownMenuRadioItem>
               </>}
             </DropdownMenuRadioGroup>
