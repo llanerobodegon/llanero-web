@@ -79,7 +79,8 @@ function AuditWorkspace({ warehouse, warehouses, onWarehouseChange, loadingWareh
   const missing = rows.filter(row => row.status === "missing")
   const equal = rows.filter(row => row.status === "equal")
   const found = rows.length - missing.length
-  const selectedRows = different.filter(row => canUpdatePrice(row) && selected.has(row.entry.products.id))
+  const updatableRows = different.filter(canUpdatePrice)
+  const selectedRows = updatableRows.filter(row => selected.has(row.entry.products.id))
   const term = query.trim().toLowerCase()
   const visible = rows.filter(row => (tab === "all" || row.status === tab)
     && (row.sku.toLowerCase().includes(term) || row.entry.products.name.toLowerCase().includes(term))
@@ -92,7 +93,6 @@ function AuditWorkspace({ warehouse, warehouses, onWarehouseChange, loadingWareh
       return (Number.isFinite(bValue) ? bValue : -1) - (Number.isFinite(aValue) ? aValue : -1)
     })
   }
-  const availableSelection = visible.filter(canUpdatePrice)
   const availableToPause = visible.filter(row => row.status === "missing" && row.entry.is_available === true)
   const percentage = (count: number) => found ? `${(100 * count / found).toFixed(1)}% de encontrados` : "0% de encontrados"
 
@@ -238,8 +238,15 @@ function AuditWorkspace({ warehouse, warehouses, onWarehouseChange, loadingWareh
             value={sort} onChange={event => setSort(event.target.value)}>
             <option value="amount">Mayor diferencia en USD</option><option value="percent">Mayor variación porcentual</option>
           </select>}
-          {(tab === "different" || tab === "all") && <Button variant="outline" disabled={busy || !availableSelection.some(row => !selected.has(row.entry.products.id))}
-            onClick={() => setSelected(current => new Set([...current, ...availableSelection.map(row => row.entry.products.id)]))}>Seleccionar visibles</Button>}
+          {(tab === "different" || tab === "all") && <>
+            <Button variant="outline" disabled={busy || selectedRows.length === updatableRows.length}
+              onClick={() => setSelected(new Set(updatableRows.map(row => row.entry.products.id)))}>
+              Seleccionar todo ({updatableRows.length})
+            </Button>
+            {selectedRows.length > 0 && <Button variant="ghost" disabled={busy} onClick={() => setSelected(new Set())}>
+              Quitar selección
+            </Button>}
+          </>}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm tabular-nums [&_td]:p-2 [&_th]:p-2">
