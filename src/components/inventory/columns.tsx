@@ -21,6 +21,7 @@ export interface ProductItem {
   barcode: string | null
   price: number
   isActive: boolean
+  isAvailableInWarehouse?: boolean
   category: {
     id: string
     name: string
@@ -128,14 +129,16 @@ export function getColumns({ onEdit, onDelete, showStatus = true }: ColumnsProps
       accessorKey: "isActive",
       header: "Estado",
       cell: ({ row }: { row: { original: ProductItem } }) => {
-        const isActive = row.original.isActive
+        const { isActive, isAvailableInWarehouse } = row.original
+        const unavailable = isActive && isAvailableInWarehouse === false
+        const state = unavailable ? "No disponible en este bodegón" : isActive ? "Activo" : "Inactivo"
         return (
           <Badge
             variant="outline"
             className="bg-transparent border-gray-300 text-gray-700 font-normal"
           >
-            <span className={`h-2 w-2 rounded-full ${isActive ? "bg-green-500" : "bg-gray-400"}`} />
-            {isActive ? "Activo" : "Inactivo"}
+            <span className={`h-2 w-2 rounded-full ${unavailable ? "bg-amber-500" : isActive ? "bg-green-500" : "bg-gray-400"}`} />
+            {state}
           </Badge>
         )
       },

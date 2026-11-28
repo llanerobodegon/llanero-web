@@ -15,6 +15,7 @@ export interface Product {
   barcode: string | null
   price: number
   isActive: boolean
+  isAvailableInWarehouse?: boolean
   isOnDiscount: boolean
   isPromo: boolean
   discountPrice: number | null
@@ -299,7 +300,9 @@ class ProductService {
       const product = (row as any).products
       if (product && !seen.has(product.id)) {
         seen.add(product.id)
-        items.push(mapRowToProduct(product))
+        const item = mapRowToProduct(product)
+        if (filters.warehouseId) item.isAvailableInWarehouse = row.is_available === true
+        items.push(item)
       }
     }
 

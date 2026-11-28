@@ -579,6 +579,7 @@ export function InventoryContent() {
       barcode: p.barcode,
       price: p.price,
       isActive: p.isActive,
+      isAvailableInWarehouse: p.isAvailableInWarehouse,
       category: p.category,
       subcategory: p.subcategory,
     }))
@@ -860,7 +861,7 @@ export function InventoryContent() {
               <PackageCheck className="h-5 w-5 text-green-500" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Activos</p>
+              <p className="text-sm text-muted-foreground">Activos en catálogo</p>
               <p className="text-2xl font-bold">{stats.active}</p>
             </div>
           </CardContent>
@@ -874,7 +875,7 @@ export function InventoryContent() {
               <PackageX className="h-5 w-5 text-red-500" />
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Inactivos</p>
+              <p className="text-sm text-muted-foreground">Inactivos en catálogo</p>
               <p className="text-2xl font-bold">{stats.inactive}</p>
             </div>
           </CardContent>

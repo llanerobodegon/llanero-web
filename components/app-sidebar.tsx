@@ -41,6 +41,10 @@ const allNavItems = [
         url: "/admin/storehouse",
       },
       {
+        title: "Auditoría de catálogo",
+        url: "/admin/catalog-audit",
+      },
+      {
         title: "Categorías",
         url: "/admin/categories",
       },

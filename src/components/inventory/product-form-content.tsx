@@ -54,6 +54,7 @@ import { warehouseService } from "@/src/services/warehouse.service"
 import { uploadService } from "@/src/services/upload.service"
 import { productService } from "@/src/services/product.service"
 import { useBreadcrumb } from "@/src/contexts/breadcrumb-context"
+import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 
 interface Category {
   id: string
@@ -74,6 +75,7 @@ interface Warehouse {
 
 interface WarehouseProduct {
   warehouseId: string
+  isAvailable: boolean
 }
 
 interface ProductFormContentProps {
@@ -92,6 +94,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { setOverride } = useBreadcrumb()
+  const { selectedWarehouse } = useWarehouseContext()
   const isEditMode = Boolean(productId)
   const preselectedWarehouseId = searchParams.get("warehouse")
 
@@ -140,6 +143,38 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
   // Form state - Availability (Warehouses)
   const [selectedWarehouses, setSelectedWarehouses] = useState<string[]>([])
   const [existingWarehouseProducts, setExistingWarehouseProducts] = useState<WarehouseProduct[]>([])
+  const [reactivatingWarehouse, setReactivatingWarehouse] = useState(false)
+  const currentWarehouseProduct = existingWarehouseProducts.find(item => item.warehouseId === selectedWarehouse?.id)
+
+  async function reactivateInWarehouse() {
+    if (!productId || !selectedWarehouse || reactivatingWarehouse || isSubmitting || !isActive) return
+    const warehouseId = selectedWarehouse.id
+    setReactivatingWarehouse(true)
+    try {
+      const { createClient } = await import("@/lib/supabase/client")
+      const { data, error } = await createClient().from("warehouse_products").upsert({
+        warehouse_id: warehouseId,
+        product_id: productId,
+        is_available: true,
+      }, { onConflict: "warehouse_id,product_id" }).select("is_available").single()
+      if (error) throw error
+      if (data.is_available !== true) throw new Error("Supabase no confirmó la disponibilidad.")
+      setExistingWarehouseProducts(items => [
+        ...items.filter(item => item.warehouseId !== warehouseId),
+        { warehouseId, isAvailable: true },
+      ])
+      setSelectedWarehouses(ids => ids.includes(warehouseId) ? ids : [...ids, warehouseId])
+      toast.success(`Producto reactivado en ${selectedWarehouse.name}`)
+    } catch (error) {
+      console.error("Error guardando la disponibilidad del bodegón:", error)
+      toast.error("No se pudo activar el producto en el bodegón", {
+        description: error && typeof error === "object" && "message" in error
+          ? String(error.message) : "Vuelve a cargar la ficha e inténtalo otra vez.",
+      })
+    } finally {
+      setReactivatingWarehouse(false)
+    }
+  }
 
   // Submit state
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -218,14 +253,16 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
             const { createClient } = await import("@/lib/supabase/client")
             const supabase = createClient()
 
-            const { data: warehouseProducts } = await supabase
+            const { data: warehouseProducts, error: warehouseError } = await supabase
               .from("warehouse_products")
-              .select("warehouse_id")
+              .select("warehouse_id, is_available")
               .eq("product_id", productId)
 
-            if (warehouseProducts && warehouseProducts.length > 0) {
+            if (warehouseError) throw warehouseError
+            if (warehouseProducts) {
               const wpData: WarehouseProduct[] = warehouseProducts.map((wp) => ({
                 warehouseId: wp.warehouse_id,
+                isAvailable: wp.is_available === true,
               }))
 
               setExistingWarehouseProducts(wpData)
@@ -448,26 +485,23 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
           discountPrice: discountPrice ? parseFloat(discountPrice) : null,
         })
 
-        // Update warehouse products
-        // First, delete existing ones
-        await supabase
-          .from("warehouse_products")
-          .delete()
-          .eq("product_id", productId)
+        const existingIds = new Set(existingWarehouseProducts.map(item => item.warehouseId))
+        const added = selectedWarehouses.filter(id => !existingIds.has(id))
+        const removed = [...existingIds].filter(id => !selectedWarehouses.includes(id))
 
-        // Then insert updated ones
-        const warehouseProducts = selectedWarehouses.map((warehouseId) => ({
-          warehouse_id: warehouseId,
-          product_id: productId,
-          is_available: true,
-        }))
-
-        const { error: warehouseError } = await supabase
-          .from("warehouse_products")
-          .insert(warehouseProducts)
-
-        if (warehouseError) {
-          throw warehouseError
+        if (added.length) {
+          const { error } = await supabase.from("warehouse_products").upsert(
+            added.map(warehouseId => ({
+              warehouse_id: warehouseId, product_id: productId, is_available: true,
+            })),
+            { onConflict: "warehouse_id,product_id", ignoreDuplicates: true }
+          )
+          if (error) throw error
+        }
+        if (removed.length) {
+          const { error } = await supabase.from("warehouse_products").delete()
+            .eq("product_id", productId).in("warehouse_id", removed)
+          if (error) throw error
         }
 
         toast.success("Producto actualizado correctamente")
@@ -591,7 +625,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
           >
             Cancelar
           </Button>
-          <Button onClick={handleSubmit} disabled={!isFormValid || isSubmitting || isDeleting || isProcessingImages}>
+          <Button onClick={handleSubmit} disabled={!isFormValid || isSubmitting || isDeleting || isProcessingImages || reactivatingWarehouse}>
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -619,17 +653,34 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
                   <CardTitle>Estado</CardTitle>
                 </div>
                 <CardDescription>
-                  Controla la visibilidad del producto
+                  Estado general y disponibilidad por bodegón
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {selectedWarehouse && (
+                  <div className="rounded-md border bg-muted/40 p-3">
+                    <p className="text-xs text-muted-foreground">{selectedWarehouse.name}</p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {isActive && currentWarehouseProduct?.isAvailable
+                        ? "Disponible en este bodegón"
+                        : "No disponible en este bodegón"}
+                    </p>
+                    {!currentWarehouseProduct?.isAvailable && (
+                      <Button type="button" variant="outline" size="sm" className="mt-2"
+                        disabled={!isActive || isSubmitting || isDeleting || reactivatingWarehouse}
+                        onClick={() => void reactivateInWarehouse()}>
+                        {reactivatingWarehouse ? "Activando…" : currentWarehouseProduct ? "Reactivar en este bodegón" : "Activar en este bodegón"}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label htmlFor="isActive" className="cursor-pointer">
-                      Producto {isActive ? "activo" : "inactivo"}
+                      Estado general · {isActive ? "Activo" : "Inactivo"}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      {isActive ? "Visible en el catálogo" : "Oculto del catálogo"}
+                      Este interruptor aplica a todos los bodegones.
                     </p>
                   </div>
                   <Switch
