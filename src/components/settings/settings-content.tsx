@@ -49,6 +49,7 @@ export function SettingsContent() {
     updateInvoiceMessageEnabled,
     updateInvoiceMessage,
     toggleWarehouseOpen,
+    setWarehouseVisibility,
   } = useStoreSettingsViewModel()
 
   const { warehouses, refreshWarehouses } = useWarehouseContext()
@@ -85,6 +86,19 @@ export function SettingsContent() {
       toast.success(checked ? "Bodegón abierto" : "Bodegón cerrado")
     } catch {
       toast.error("Error al actualizar el estado del bodegón")
+    } finally {
+      setTogglingWarehouseId(null)
+    }
+  }
+
+  const handleWarehouseVisibilityChange = async (warehouseId: string, isVisible: boolean) => {
+    try {
+      setTogglingWarehouseId(warehouseId)
+      await setWarehouseVisibility(warehouseId, isVisible)
+      await refreshWarehouses()
+      toast.success(isVisible ? "Bodegón visible en la app" : "Bodegón oculto en la app")
+    } catch {
+      toast.error("Error al actualizar la visibilidad del bodegón")
     } finally {
       setTogglingWarehouseId(null)
     }
@@ -166,14 +180,14 @@ export function SettingsContent() {
                     id="store-open"
                     checked={settings.storeOpen}
                     onCheckedChange={handleStoreOpenChange}
-                    disabled={isSaving}
+                    disabled={isSaving || togglingWarehouseId !== null}
                   />
                 </div>
               </CardContent>
             </Card>
 
             {/* Warehouse Status Card */}
-            {warehouses.length > 1 && (
+            {warehouses.length > 0 && (
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-2">
@@ -181,26 +195,37 @@ export function SettingsContent() {
                     <CardTitle className="text-base">Estado por Bodegón</CardTitle>
                   </div>
                   <CardDescription>
-                    Abre o cierra cada bodegón de forma individual
+                    Controla la apertura y la visibilidad de cada bodegón en la app.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {warehouses.map((warehouse) => (
-                    <div key={warehouse.id} className="flex items-center justify-between rounded-lg px-3 py-2 -mx-3 hover:bg-muted/50 transition-colors">
+                    <div key={warehouse.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg px-3 py-2 -mx-3 hover:bg-muted/50 transition-colors">
                       <div className="space-y-0.5">
                         <Label htmlFor={`warehouse-open-${warehouse.id}`}>{warehouse.name}</Label>
                         <p className="text-sm text-muted-foreground">
-                          {warehouse.isOpen
-                            ? "Abierto - recibiendo pedidos"
-                            : "Cerrado - no recibe pedidos"}
+                          {!warehouse.isActive
+                            ? "Oculto en la app · No recibe pedidos"
+                            : warehouse.isOpen
+                              ? "Visible en la app · Abierto"
+                              : "Visible en la app · Cerrado"}
                         </p>
                       </div>
-                      <Switch
-                        id={`warehouse-open-${warehouse.id}`}
-                        checked={warehouse.isOpen}
-                        onCheckedChange={(checked) => handleWarehouseOpenChange(warehouse.id, checked)}
-                        disabled={isSaving || togglingWarehouseId === warehouse.id}
-                      />
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Switch
+                          id={`warehouse-open-${warehouse.id}`}
+                          aria-label={`Apertura de ${warehouse.name}`}
+                          checked={warehouse.isOpen}
+                          onCheckedChange={(checked) => handleWarehouseOpenChange(warehouse.id, checked)}
+                          disabled={isSaving || togglingWarehouseId !== null}
+                        />
+                        <Button type="button" size="sm" variant="outline"
+                          aria-label={`${warehouse.isActive ? "Ocultar" : "Mostrar"} ${warehouse.name} en la app`}
+                          disabled={isSaving || togglingWarehouseId !== null}
+                          onClick={() => void handleWarehouseVisibilityChange(warehouse.id, !warehouse.isActive)}>
+                          {warehouse.isActive ? "Ocultar en la app" : "Mostrar en la app"}
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </CardContent>

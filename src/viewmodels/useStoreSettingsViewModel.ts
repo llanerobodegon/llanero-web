@@ -18,6 +18,7 @@ interface UseStoreSettingsViewModelReturn {
   updateInvoiceMessageEnabled: (value: boolean) => Promise<void>
   updateInvoiceMessage: (value: string) => Promise<void>
   toggleWarehouseOpen: (warehouseId: string, isOpen: boolean) => Promise<void>
+  setWarehouseVisibility: (warehouseId: string, isVisible: boolean) => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -96,6 +97,10 @@ export function useStoreSettingsViewModel(): UseStoreSettingsViewModelReturn {
     }
   }, [])
 
+  const setWarehouseVisibility = useCallback(async (warehouseId: string, isVisible: boolean) => {
+    await warehouseService.update(warehouseId, { isActive: isVisible })
+  }, [])
+
   return {
     settings,
     isLoading,
@@ -105,6 +110,7 @@ export function useStoreSettingsViewModel(): UseStoreSettingsViewModelReturn {
     updateInvoiceMessageEnabled,
     updateInvoiceMessage,
     toggleWarehouseOpen,
+    setWarehouseVisibility,
     refresh: fetchSettings,
   }
 }
