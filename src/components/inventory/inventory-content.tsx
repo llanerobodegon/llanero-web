@@ -13,6 +13,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -883,7 +885,7 @@ export function InventoryContent() {
       </div>
 
       {/* Action Section */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex items-center">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -992,6 +994,31 @@ export function InventoryContent() {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" aria-label="Filtrar por estado">
+              <Filter className="h-4 w-4" />
+              {statusFilter === "available" ? "Activos en este bodegón"
+                : statusFilter === "unavailable" ? "No disponibles"
+                : statusFilter === "active" ? "Activos en catálogo"
+                : statusFilter === "inactive" ? "Inactivos en catálogo" : "Estado"}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel>Filtrar por estado</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioGroup value={statusFilter ?? "all"}>
+              <DropdownMenuRadioItem value="all" onSelect={() => setStatusFilter(null)}>Todos</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="active" onSelect={() => setStatusFilter("active")}>Activos en catálogo</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="inactive" onSelect={() => setStatusFilter("inactive")}>Inactivos en catálogo</DropdownMenuRadioItem>
+              {selectedWarehouse && <>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioItem value="available" onSelect={() => setStatusFilter("available")}>Activos en este bodegón</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="unavailable" onSelect={() => setStatusFilter("unavailable")}>No disponibles en este bodegón</DropdownMenuRadioItem>
+              </>}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <div className="ml-auto flex items-center gap-2">
           {selectedIds.size > 0 && (
             <>
@@ -1083,6 +1110,7 @@ export function InventoryContent() {
               clearSearch()
               clearCategoryFilters()
               clearSubcategoryFilters()
+              setStatusFilter(null)
             }}
             className="mt-2"
           >

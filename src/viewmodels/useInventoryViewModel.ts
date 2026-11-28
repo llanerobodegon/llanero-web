@@ -31,6 +31,15 @@ export interface ProductStats {
   inactive: number
 }
 
+type StockStatus = "active" | "inactive" | "available" | "unavailable" | null
+
+function statusFilters(status: StockStatus) {
+  return {
+    isActive: status === null ? undefined : status !== "inactive",
+    isAvailableInWarehouse: status === "available" ? true : status === "unavailable" ? false : undefined,
+  }
+}
+
 export function useInventoryViewModel() {
   const { selectedWarehouse, warehouses, isLoading: isWarehouseLoading } = useWarehouseContext()
   const [products, setProducts] = useState<Product[]>([])
@@ -43,7 +52,9 @@ export function useInventoryViewModel() {
   const [selectedSubcategoryIds, setSelectedSubcategoryIds] = useState<string[]>([])
   const [searchInput, setSearchInput] = useState("")
   const [activeSearch, setActiveSearch] = useState("")
-  const [statusFilter, setStatusFilter] = useState<"active" | "inactive" | null>(null)
+  const [chosenStatus, setStatusFilter] = useState<StockStatus>(null)
+  const statusFilter = !selectedWarehouse && (chosenStatus === "available" || chosenStatus === "unavailable")
+    ? null : chosenStatus
   const [pagination, setPagination] = useState<PaginationState>({
     page: 1,
     pageSize: 10,
@@ -78,7 +89,7 @@ export function useInventoryViewModel() {
       warehouseId?: string,
       warehouseIds?: string[],
       search?: string,
-      isActive?: boolean
+      status: StockStatus = null
     ) => {
       setIsLoading(true)
       setError(null)
@@ -91,7 +102,7 @@ export function useInventoryViewModel() {
             warehouseId,
             warehouseIds: warehouseIds?.length ? warehouseIds : undefined,
             search: search || undefined,
-            isActive,
+            ...statusFilters(status),
           }
         )
         setProducts(result.data)
@@ -142,11 +153,10 @@ export function useInventoryViewModel() {
     }
   }, [warehouseId, allWarehouseIds])
 
-  const isActiveFilter = statusFilter === "active" ? true : statusFilter === "inactive" ? false : undefined
 
   useEffect(() => {
     if (isWarehouseLoading) return
-    fetchProducts(1, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter)
+    fetchProducts(1, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter)
     fetchStats()
   }, [selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, isWarehouseLoading, activeSearch, statusFilter])
 
@@ -161,16 +171,16 @@ export function useInventoryViewModel() {
 
   const setPage = useCallback(
     (page: number) => {
-      fetchProducts(page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter)
+      fetchProducts(page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter)
     },
-    [fetchProducts, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter]
+    [fetchProducts, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter]
   )
 
   const setPageSize = useCallback(
     (pageSize: number) => {
-      fetchProducts(1, pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter)
+      fetchProducts(1, pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter)
     },
-    [fetchProducts, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter]
+    [fetchProducts, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter]
   )
 
   const toggleCategoryFilter = useCallback(
@@ -216,15 +226,15 @@ export function useInventoryViewModel() {
   )
 
   const refresh = useCallback(() => {
-    fetchProducts(pagination.page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter)
+    fetchProducts(pagination.page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter)
     fetchStats()
-  }, [fetchProducts, fetchStats, pagination.page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, isActiveFilter])
+  }, [fetchProducts, fetchStats, pagination.page, pagination.pageSize, selectedCategoryIds, selectedSubcategoryIds, warehouseId, allWarehouseIds, activeSearch, statusFilter])
 
   const loadProductsForExport = () => productService.getAllMatching({
     categoryIds: selectedCategoryIds,
     subcategoryIds: selectedSubcategoryIds,
     search: activeSearch,
-    isActive: isActiveFilter,
+    ...statusFilters(statusFilter),
     warehouseId,
     warehouseIds: allWarehouseIds,
   })

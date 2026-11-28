@@ -100,6 +100,7 @@ interface ProductFilters {
   warehouseId?: string
   warehouseIds?: string[]
   isActive?: boolean
+  isAvailableInWarehouse?: boolean
 }
 
 class ProductService {
@@ -283,6 +284,11 @@ class ProductService {
     }
     if (filters.isActive !== undefined) {
       dataQuery = dataQuery.eq("products.is_active", filters.isActive)
+    }
+    if (filters.warehouseId && filters.isAvailableInWarehouse !== undefined) {
+      dataQuery = filters.isAvailableInWarehouse
+        ? dataQuery.is("is_available", true)
+        : dataQuery.not("is_available", "is", true)
     }
 
     const { data, count: totalCount, error } = await dataQuery
