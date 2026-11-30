@@ -49,15 +49,29 @@ export async function readProfit(file: File) {
     type: csv ? "string" : "array",
     raw: true,
   })
-  const sheet = workbook.Sheets["Profit_1 Todos"] ?? workbook.Sheets[workbook.SheetNames[0]]
-  if (!sheet) throw new Error("El archivo no contiene una hoja.")
-  const raw = xlsx.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null })
-  const formatted = xlsx.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "" })
-  const headerIndex = raw.findIndex(row => {
-    const headers = row.map(normalizeSku)
-    return headers.includes("CODIGO") && (headers.includes("PRECIO UNITARIO 1") || headers.includes("PRECIO"))
-  })
-  if (headerIndex === -1) throw new Error("El archivo debe incluir CODIGO y una columna PRECIO o PRECIO UNITARIO 1.")
+  const preferredSheet = "Profit_1 Todos"
+  const sheetNames = workbook.SheetNames.filter(name => name !== preferredSheet)
+  if (workbook.Sheets[preferredSheet]) sheetNames.unshift(preferredSheet)
+  if (!sheetNames.length) throw new Error("El archivo no contiene una hoja.")
+
+  for (const name of sheetNames) {
+    const sheet = workbook.Sheets[name]
+    if (!sheet) continue
+    const raw = xlsx.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: null })
+    const headerIndex = raw.findIndex(row => {
+      const headers = row.map(normalizeSku)
+      return headers.includes("CODIGO") && (headers.includes("PRECIO UNITARIO 1") || headers.includes("PRECIO"))
+    })
+    if (headerIndex === -1) continue
+
+    const formatted = xlsx.utils.sheet_to_json<string[]>(sheet, { header: 1, raw: false, defval: "" })
+    return readProfitRows(raw, formatted, headerIndex)
+  }
+
+  throw new Error("El archivo debe incluir CODIGO y una columna PRECIO o PRECIO UNITARIO 1.")
+}
+
+function readProfitRows(raw: unknown[][], formatted: string[][], headerIndex: number) {
   const headers = raw[headerIndex].map(normalizeSku)
   const codeColumn = headers.indexOf("CODIGO")
   const unitPriceColumn = headers.indexOf("PRECIO UNITARIO 1")
