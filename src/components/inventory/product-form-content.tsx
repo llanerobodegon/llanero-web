@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useEffectEvent } from "react"
 import Image from "next/image"
 import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
@@ -84,10 +84,9 @@ interface ProductFormContentProps {
 
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"]
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
-// Abre la app Android "Foto Producto" (proyecto foto-producto). La foto queda en
-// la galería y luego se elige con "Tomar foto" → "Fotos y videos".
-const FOTO_PRODUCTO_URL =
+const FOTO_PRODUCTO_ANDROID_URL =
   "intent://abrir#Intent;scheme=fotoproducto;package=com.castejon.fotoproducto;end"
+const FOTO_PRODUCTO_IOS_URL = "fotoproducto://abrir"
 const MAX_IMAGES = 4
 
 export function ProductFormContent({ productId }: ProductFormContentProps) {
@@ -119,9 +118,22 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
   const [isProcessingImages, setIsProcessingImages] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
-  const [isAndroid, setIsAndroid] = useState(false)
+  const [fotoProductoUrl, setFotoProductoUrl] = useState<string | null>(null)
+  const [pendingPhotoTransferId, setPendingPhotoTransferId] = useState<string | null>(null)
+  const returnedPhotoTransferId = searchParams.get("fotoProducto")
+  const photoTransferId = returnedPhotoTransferId ?? pendingPhotoTransferId
+  const [photoLaunchUrl, setPhotoLaunchUrl] = useState<string | null>(null)
+  const [isStartingPhotoTransfer, setIsStartingPhotoTransfer] = useState(false)
+  const [canTransferPhoto, setCanTransferPhoto] = useState(false)
   useEffect(() => {
-    setIsAndroid(/Android/i.test(navigator.userAgent))
+    const { userAgent, platform, maxTouchPoints } = navigator
+    if (/Android/i.test(userAgent)) {
+      setFotoProductoUrl(FOTO_PRODUCTO_ANDROID_URL)
+    } else if (/iPhone|iPad|iPod/i.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1)) {
+      setFotoProductoUrl(FOTO_PRODUCTO_IOS_URL)
+      const { protocol, hostname } = window.location
+      setCanTransferPhoto(protocol === "https:" && ["llanerobodegon.com", "www.llanerobodegon.com"].includes(hostname))
+    }
   }, [])
 
   // Form state - Price
@@ -362,6 +374,79 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
       setImageError(lastError)
     } finally {
       setIsProcessingImages(false)
+    }
+  }
+
+  const attachTransferredPhoto = useEffectEvent(async (image: Blob) => {
+    const extension = image.type === "image/jpeg" ? "jpg" : image.type.split("/")[1]
+    await handleFileSelect([new File([image], `foto-producto.${extension}`, { type: image.type })])
+  })
+
+  useEffect(() => {
+    if (!photoTransferId || !productId || isLoadingData) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({ id: photoTransferId, productId })
+    let inFlight = false
+    function finishTransfer() {
+      setPendingPhotoTransferId(null)
+      const current = new URL(window.location.href)
+      if (current.searchParams.get("fotoProducto") === photoTransferId) {
+        current.searchParams.delete("fotoProducto")
+        window.history.replaceState(null, "", current)
+      }
+    }
+    async function checkPhoto() {
+      if (document.hidden || inFlight || controller.signal.aborted) return
+      inFlight = true
+      try {
+        const response = await fetch(`/api/product-photo?${params}`, { signal: controller.signal })
+        if (response.status === 204) return
+        if (!response.ok) {
+          if (response.status >= 500) return
+          finishTransfer()
+          toast.error("La sesión de Foto Producto terminó. Vuelve a abrir la app desde el editor.")
+          return
+        }
+        const image = await response.blob()
+        if (!controller.signal.aborted) {
+          await attachTransferredPhoto(image)
+          finishTransfer()
+        }
+      } catch {
+        // Retry when the browser reconnects or returns to the foreground.
+      } finally {
+        inFlight = false
+      }
+    }
+    const timer = window.setInterval(checkPhoto, 3000)
+    void checkPhoto()
+    document.addEventListener("visibilitychange", checkPhoto)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", checkPhoto)
+    }
+  }, [photoTransferId, productId, isLoadingData])
+
+  const startPhotoTransfer = async () => {
+    if (!productId) return
+    setIsStartingPhotoTransfer(true)
+    try {
+      const response = await fetch("/api/product-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId }),
+      })
+      if (!response.ok) throw new Error()
+      const { id, token } = await response.json()
+      const url = new URL(FOTO_PRODUCTO_IOS_URL)
+      url.search = new URLSearchParams({ id, token, productId, origin: window.location.origin }).toString()
+      setPhotoLaunchUrl(url.toString())
+      setPendingPhotoTransferId(id)
+    } catch {
+      toast.error("No se pudo iniciar el envío desde Foto Producto.")
+    } finally {
+      setIsStartingPhotoTransfer(false)
     }
   }
 
@@ -888,13 +973,32 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
                       <Camera className="h-4 w-4 mr-2" />
                       Tomar foto
                     </Button>
-                    {isAndroid && (
+                    {photoTransferId && photoLaunchUrl ? (
                       <Button asChild variant="outline" className="w-full">
-                        <a href={FOTO_PRODUCTO_URL}>
+                        <a href={photoLaunchUrl}>
                           <Aperture className="h-4 w-4 mr-2" />
                           Abrir Foto Producto
                         </a>
                       </Button>
+                    ) : canTransferPhoto && productId ? (
+                      <Button type="button" variant="outline" className="w-full"
+                        disabled={isStartingPhotoTransfer || isProcessingImages || isSubmitting}
+                        onClick={startPhotoTransfer}>
+                        <Aperture className="h-4 w-4 mr-2" />
+                        {isStartingPhotoTransfer ? "Preparando Foto Producto…" : "Preparar envío con Foto Producto"}
+                      </Button>
+                    ) : fotoProductoUrl && (
+                      <Button asChild variant="outline" className="w-full">
+                        <a href={fotoProductoUrl}>
+                          <Aperture className="h-4 w-4 mr-2" />
+                          Abrir Foto Producto
+                        </a>
+                      </Button>
+                    )}
+                    {photoTransferId && (
+                      <p className="text-sm text-muted-foreground">
+                        Toca «Usar en Llanero Web» en Foto Producto para adjuntar la foto.
+                      </p>
                     )}
                   </div>
                 )}
