@@ -122,8 +122,12 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
   const [pendingPhotoTransferId, setPendingPhotoTransferId] = useState<string | null>(null)
   const returnedPhotoTransferId = searchParams.get("fotoProducto")
   const photoTransferId = returnedPhotoTransferId ?? pendingPhotoTransferId
-  const [photoLaunchUrl, setPhotoLaunchUrl] = useState<string | null>(null)
-  const [isStartingPhotoTransfer, setIsStartingPhotoTransfer] = useState(false)
+  const [photoLaunch, setPhotoLaunch] = useState<{
+    id: string
+    productId: string
+    url: string
+    expiresAt: number
+  } | null>(null)
   const [canTransferPhoto, setCanTransferPhoto] = useState(false)
   useEffect(() => {
     const { userAgent, platform, maxTouchPoints } = navigator
@@ -382,12 +386,61 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
     await handleFileSelect([new File([image], `foto-producto.${extension}`, { type: image.type })])
   })
 
+  const hasPhotoSlot = totalImages < MAX_IMAGES
+  useEffect(() => {
+    if (!canTransferPhoto || !productId || !hasPhotoSlot || isLoadingData || photoTransferId) return
+    const controller = new AbortController()
+    let timer: number | undefined
+    let inFlight = false
+    let refreshAt = 0
+
+    async function preparePhoto() {
+      if (document.hidden || inFlight || controller.signal.aborted || Date.now() < refreshAt) return
+      inFlight = true
+      window.clearTimeout(timer)
+      setPhotoLaunch(null)
+      try {
+        const response = await fetch("/api/product-photo", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId }),
+          signal: controller.signal,
+        })
+        if (!response.ok) throw new Error()
+        const { id, token, expiresAt } = await response.json()
+        if (controller.signal.aborted || !productId) return
+        const expiration = Date.parse(expiresAt)
+        if (!Number.isFinite(expiration)) throw new Error()
+        const url = new URL(FOTO_PRODUCTO_IOS_URL)
+        url.search = new URLSearchParams({ id, token, productId, origin: window.location.origin }).toString()
+        setPhotoLaunch({ id, productId, url: url.toString(), expiresAt: expiration })
+        refreshAt = expiration - 60_000
+      } catch {
+        refreshAt = Date.now() + 15_000
+      } finally {
+        inFlight = false
+        if (!controller.signal.aborted) {
+          timer = window.setTimeout(preparePhoto, Math.max(1000, refreshAt - Date.now()))
+        }
+      }
+    }
+
+    void preparePhoto()
+    document.addEventListener("visibilitychange", preparePhoto)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", preparePhoto)
+    }
+  }, [canTransferPhoto, hasPhotoSlot, isLoadingData, photoTransferId, productId])
+
   useEffect(() => {
     if (!photoTransferId || !productId || isLoadingData) return
     const controller = new AbortController()
     const params = new URLSearchParams({ id: photoTransferId, productId })
     let inFlight = false
     function finishTransfer() {
+      setPhotoLaunch(null)
       setPendingPhotoTransferId(null)
       const current = new URL(window.location.href)
       if (current.searchParams.get("fotoProducto") === photoTransferId) {
@@ -427,28 +480,6 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
       document.removeEventListener("visibilitychange", checkPhoto)
     }
   }, [photoTransferId, productId, isLoadingData])
-
-  const startPhotoTransfer = async () => {
-    if (!productId) return
-    setIsStartingPhotoTransfer(true)
-    try {
-      const response = await fetch("/api/product-photo", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId }),
-      })
-      if (!response.ok) throw new Error()
-      const { id, token } = await response.json()
-      const url = new URL(FOTO_PRODUCTO_IOS_URL)
-      url.search = new URLSearchParams({ id, token, productId, origin: window.location.origin }).toString()
-      setPhotoLaunchUrl(url.toString())
-      setPendingPhotoTransferId(id)
-    } catch {
-      toast.error("No se pudo iniciar el envío desde Foto Producto.")
-    } finally {
-      setIsStartingPhotoTransfer(false)
-    }
-  }
 
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Copy before clearing the input, otherwise the FileList is emptied
@@ -973,19 +1004,26 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
                       <Camera className="h-4 w-4 mr-2" />
                       Tomar foto
                     </Button>
-                    {photoTransferId && photoLaunchUrl ? (
+                    {canTransferPhoto && photoLaunch && photoLaunch.productId === productId &&
+                    !isProcessingImages && !isSubmitting ? (
                       <Button asChild variant="outline" className="w-full">
-                        <a href={photoLaunchUrl}>
+                        <a href={photoLaunch.url} onClick={(event) => {
+                          if (Date.now() >= photoLaunch.expiresAt) {
+                            event.preventDefault()
+                            setPhotoLaunch(null)
+                            setPendingPhotoTransferId(null)
+                            return
+                          }
+                          setPendingPhotoTransferId(photoLaunch.id)
+                        }}>
                           <Aperture className="h-4 w-4 mr-2" />
                           Abrir Foto Producto
                         </a>
                       </Button>
                     ) : canTransferPhoto && productId ? (
-                      <Button type="button" variant="outline" className="w-full"
-                        disabled={isStartingPhotoTransfer || isProcessingImages || isSubmitting}
-                        onClick={startPhotoTransfer}>
+                      <Button type="button" variant="outline" className="w-full" disabled>
                         <Aperture className="h-4 w-4 mr-2" />
-                        {isStartingPhotoTransfer ? "Preparando Foto Producto…" : "Preparar envío con Foto Producto"}
+                        Abrir Foto Producto
                       </Button>
                     ) : fotoProductoUrl && (
                       <Button asChild variant="outline" className="w-full">

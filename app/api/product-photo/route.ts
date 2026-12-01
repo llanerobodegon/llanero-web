@@ -37,9 +37,9 @@ export async function POST(request: Request) {
   await db.from(table).delete().lt("expires_at", new Date().toISOString())
   const { data, error } = await db.from(table).insert({
     user_id: auth.user.id, product_id: productId, token_hash: hash(token),
-  }).select("id").single()
+  }).select("id,expires_at").single()
   if (error) return status(500)
-  return Response.json({ id: data.id, token }, { headers: { "Cache-Control": "no-store" } })
+  return Response.json({ id: data.id, token, expiresAt: data.expires_at }, { headers: { "Cache-Control": "no-store" } })
 }
 
 export async function PUT(request: Request) {
