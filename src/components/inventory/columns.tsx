@@ -71,18 +71,23 @@ export function getColumns({ onEdit, onDelete, showStatus = true }: ColumnsProps
         const isValidUrl = imageUrl && (imageUrl.startsWith("http://") || imageUrl.startsWith("https://") || imageUrl.startsWith("/"))
         return (
           <div className="flex items-center gap-3">
-            <div className="relative h-9 w-9 rounded-lg overflow-hidden bg-muted flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => onEdit(item)}
+              aria-label={`Editar ${item.name}`}
+              className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-muted hover:ring-2 hover:ring-ring focus-visible:ring-2 focus-visible:ring-ring"
+            >
               {isValidUrl ? (
                 <Image
                   src={imageUrl}
-                  alt={item.name}
+                  alt=""
                   fill
                   className="object-cover"
                 />
               ) : (
                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
               )}
-            </div>
+            </button>
             <div>
               <span className="font-medium">{item.name}</span>
               {item.sku && (
