@@ -4,6 +4,16 @@ import { createClient } from "@/lib/supabase/client"
 
 const supabase = createClient()
 
+const APP_VERSION_KEY = "app_version_notice"
+
+export interface AppVersionSettings {
+  enabled: boolean
+  ios: string
+  android: string
+  testflight: string
+  message: string
+}
+
 export interface StoreSettings {
   storeOpen: boolean
   invoiceMessageEnabled: boolean
@@ -11,6 +21,35 @@ export interface StoreSettings {
 }
 
 class StoreSettingsService {
+  async getAppVersionSettings(): Promise<AppVersionSettings> {
+    const { data, error } = await supabase.from("store_settings")
+      .select("value").eq("key", APP_VERSION_KEY).maybeSingle()
+    if (error) throw error
+    const value = JSON.parse(data?.value || "{}")
+    return {
+      enabled: value.enabled === true,
+      ios: String(value.ios ?? 0),
+      android: String(value.android ?? 0),
+      testflight: String(value.testflight ?? 0),
+      message: typeof value.message === "string" ? value.message : "",
+    }
+  }
+
+  async saveAppVersionSettings(settings: AppVersionSettings): Promise<void> {
+    const { error } = await supabase.from("store_settings").upsert({
+      key: APP_VERSION_KEY,
+      value: JSON.stringify({
+        enabled: settings.enabled,
+        ios: Number(settings.ios),
+        android: Number(settings.android),
+        testflight: Number(settings.testflight),
+        message: settings.message.trim(),
+      }),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "key" })
+    if (error) throw error
+  }
+
   async getSettings(): Promise<StoreSettings> {
     const { data, error } = await supabase
       .from("store_settings")

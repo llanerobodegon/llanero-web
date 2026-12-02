@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useStoreSettingsViewModel } from "@/src/viewmodels/useStoreSettingsViewModel"
 import { useWarehouseContext } from "@/src/contexts/warehouse-context"
+import { AppVersionSettingsCard } from "./app-version-settings"
 
 function SettingsSkeleton() {
   return (
@@ -152,7 +153,11 @@ export function SettingsContent() {
               <FileText className="h-4 w-4 mr-2" />
               Factura
             </TabsTrigger>
+            <TabsTrigger value="app-version">Versión de la app</TabsTrigger>
           </TabsList>
+          <TabsContent value="app-version" className="mt-4">
+            <AppVersionSettingsCard />
+          </TabsContent>
 
           <TabsContent value="estados" className="space-y-6 mt-4">
             {/* Store Status Card */}
