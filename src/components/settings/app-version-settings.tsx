@@ -50,7 +50,7 @@ export function AppVersionSettingsCard() {
         <CardTitle>Versión de la app</CardTitle>
         <CardDescription>
           Usa el número de compilación. Actualiza los valores públicos cuando la versión esté en la tienda.
-          Usa 0 para desactivar un destino.
+          Deja el campo vacío o usa 0 para desactivar un destino.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -66,7 +66,7 @@ export function AppVersionSettingsCard() {
                 <div className="space-y-2" key={key}>
                   <Label htmlFor={`app-version-${key}`}>{label}</Label>
                   <Input id={`app-version-${key}`} type="number" min={0} max={2147483647}
-                    step={1} required value={settings[key]}
+                    step={1} placeholder="0" value={settings[key]}
                     onChange={(event) => setSettings({ ...settings, [key]: event.target.value })}
                     disabled={saving} />
                 </div>
