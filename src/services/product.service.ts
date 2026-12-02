@@ -16,6 +16,7 @@ export interface Product {
   price: number
   isActive: boolean
   isAvailableInWarehouse?: boolean
+  requiresBoxReturn: boolean
   isOnDiscount: boolean
   isPromo: boolean
   discountPrice: number | null
@@ -71,6 +72,7 @@ function mapRowToProduct(row: any): Product {
     barcode: row.barcode,
     price: row.price,
     isActive: row.is_active,
+    requiresBoxReturn: row.requires_box_return ?? false,
     isOnDiscount: row.is_on_discount ?? false,
     isPromo: row.is_promo ?? false,
     discountPrice: row.discount_price ?? null,
@@ -169,6 +171,7 @@ class ProductService {
         barcode,
         price,
         is_active,
+        requires_box_return,
         is_on_discount,
         is_promo,
         discount_price,
@@ -242,6 +245,7 @@ class ProductService {
         barcode,
         price,
         is_active,
+        requires_box_return,
         is_on_discount,
         is_promo,
         discount_price,
@@ -333,6 +337,7 @@ class ProductService {
         barcode,
         price,
         is_active,
+        requires_box_return,
         is_on_discount,
         is_promo,
         discount_price,
@@ -420,6 +425,7 @@ class ProductService {
         barcode,
         price,
         is_active,
+        requires_box_return,
         is_on_discount,
         is_promo,
         discount_price,
@@ -500,6 +506,7 @@ class ProductService {
       barcode: string | null
       price: number
       isActive: boolean
+      requiresBoxReturn: boolean
       isOnDiscount: boolean
       isPromo: boolean
       discountPrice: number | null
@@ -516,6 +523,7 @@ class ProductService {
     if (data.barcode !== undefined) updateData.barcode = data.barcode
     if (data.price !== undefined) updateData.price = data.price
     if (data.isActive !== undefined) updateData.is_active = data.isActive
+    if (data.requiresBoxReturn !== undefined) updateData.requires_box_return = data.requiresBoxReturn
     if (data.isOnDiscount !== undefined) updateData.is_on_discount = data.isOnDiscount
     if (data.isPromo !== undefined) updateData.is_promo = data.isPromo
     if (data.discountPrice !== undefined) updateData.discount_price = data.discountPrice

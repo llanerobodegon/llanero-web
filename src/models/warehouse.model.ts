@@ -52,6 +52,7 @@ export interface Warehouse {
   phone: string | null;
   logoUrl: string | null;
   deliveryFee: number;
+  returnDeliveryFee: number;
   isActive: boolean;
   isOpen: boolean;
   createdBy: string | null;
@@ -144,6 +145,7 @@ export interface CreateWarehouseData {
   phone?: string;
   logoUrl?: string;
   deliveryFee?: number;
+  returnDeliveryFee?: number;
   isActive?: boolean;
 }
 
@@ -153,6 +155,7 @@ export interface UpdateWarehouseData {
   phone?: string | null;
   logoUrl?: string | null;
   deliveryFee?: number;
+  returnDeliveryFee?: number;
   isActive?: boolean;
   isOpen?: boolean;
 }

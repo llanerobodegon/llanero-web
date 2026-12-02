@@ -74,6 +74,7 @@ export function WarehousesContent() {
   const [name, setName] = useState("")
   const [address, setAddress] = useState("")
   const [phone, setPhone] = useState("")
+  const [returnDeliveryFee, setReturnDeliveryFee] = useState("")
   const [deliveryFee, setDeliveryFee] = useState("")
 
   // Logo state
@@ -108,6 +109,7 @@ export function WarehousesContent() {
     setAddress("")
     setPhone("")
     setDeliveryFee("")
+    setReturnDeliveryFee("")
     setLogoFile(null)
     setLogoPreview(null)
     setLogoError(null)
@@ -124,6 +126,7 @@ export function WarehousesContent() {
     setName(warehouse.name)
     setAddress(warehouse.address || "")
     setPhone(warehouse.phone || "")
+    setReturnDeliveryFee(warehouse.returnDeliveryFee ? String(warehouse.returnDeliveryFee) : "")
     setDeliveryFee(warehouse.deliveryFee ? warehouse.deliveryFee.toString() : "")
     setLogoPreview(warehouse.logoUrl)
     setLogoFile(null)
@@ -195,6 +198,12 @@ export function WarehousesContent() {
   const handleSubmit = async () => {
     if (!name.trim()) return
 
+    const returnFee = Number(returnDeliveryFee)
+    if (!/^\d{0,8}(?:\.\d{1,2})?$/.test(returnDeliveryFee) || returnFee > 99999999.99) {
+      toast.error("Ingresa un recargo válido, con hasta dos decimales")
+      return
+    }
+
     setIsSubmitting(true)
     try {
       let logoUrl: string | undefined = editingWarehouse?.logoUrl || undefined
@@ -222,6 +231,7 @@ export function WarehousesContent() {
         address: address.trim() || undefined,
         phone: phone.trim() || undefined,
         logoUrl,
+        returnDeliveryFee: returnFee,
         deliveryFee: deliveryFee ? parseFloat(deliveryFee) : 0,
       }
 
@@ -491,6 +501,25 @@ export function WarehousesContent() {
                   onChange={(e) => setDeliveryFee(e.target.value)}
                   disabled={isSubmitting}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="returnDeliveryFee">Recargo por retorno de caja ($)</Label>
+                <Input
+                  id="returnDeliveryFee"
+                  type="number"
+                  placeholder="0.00"
+                  min="0"
+                  max="99999999.99"
+                  step="0.01"
+                  value={returnDeliveryFee}
+                  onChange={(e) => setReturnDeliveryFee(e.target.value)}
+                  aria-describedby="return-delivery-help"
+                  disabled={isSubmitting}
+                />
+                <p id="return-delivery-help" className="text-sm text-muted-foreground">
+                  Se cobra una vez por pedido con delivery si incluye productos con devolución de caja.
+                </p>
               </div>
 
               <div className="space-y-2">

@@ -19,6 +19,7 @@ function transformWarehouse(row: Record<string, unknown>): Warehouse {
     phone: row.phone as string | null,
     logoUrl: row.logo_url as string | null,
     deliveryFee: Number(row.delivery_fee) || 0,
+    returnDeliveryFee: Number(row.return_delivery_fee) || 0,
     isActive: row.is_active as boolean,
     isOpen: (row.is_open as boolean) ?? true,
     createdBy: row.created_by as string | null,
@@ -85,6 +86,7 @@ export const warehouseService = {
         phone: warehouseData.phone || null,
         logo_url: warehouseData.logoUrl || null,
         delivery_fee: warehouseData.deliveryFee ?? 0,
+        return_delivery_fee: warehouseData.returnDeliveryFee ?? 0,
         is_active: warehouseData.isActive ?? true,
         created_by: userData.user?.id || null,
       })
@@ -105,6 +107,7 @@ export const warehouseService = {
     if (warehouseData.address !== undefined) updateData.address = warehouseData.address;
     if (warehouseData.phone !== undefined) updateData.phone = warehouseData.phone;
     if (warehouseData.logoUrl !== undefined) updateData.logo_url = warehouseData.logoUrl;
+    if (warehouseData.returnDeliveryFee !== undefined) updateData.return_delivery_fee = warehouseData.returnDeliveryFee;
     if (warehouseData.deliveryFee !== undefined) updateData.delivery_fee = warehouseData.deliveryFee;
     if (warehouseData.isActive !== undefined) updateData.is_active = warehouseData.isActive;
     if (warehouseData.isOpen !== undefined) updateData.is_open = warehouseData.isOpen;

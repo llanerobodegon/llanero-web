@@ -152,6 +152,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
   const [isActive, setIsActive] = useState(true)
 
   // Form state - Discount/Promo (global)
+  const [requiresBoxReturn, setRequiresBoxReturn] = useState(false)
   const [isOnDiscount, setIsOnDiscount] = useState(false)
   const [isPromo, setIsPromo] = useState(false)
   const [discountPrice, setDiscountPrice] = useState("")
@@ -260,6 +261,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
 
             // Load discount/promo from product
             setIsOnDiscount(product.isOnDiscount)
+            setRequiresBoxReturn(product.requiresBoxReturn)
             setIsPromo(product.isPromo)
             if (product.discountPrice) {
               setDiscountPrice(product.discountPrice.toString())
@@ -597,6 +599,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
           barcode: hasSkuBarcode && barcode.trim() ? barcode.trim() : null,
           isActive,
           isOnDiscount,
+          requiresBoxReturn,
           isPromo,
           discountPrice: discountPrice ? parseFloat(discountPrice) : null,
         })
@@ -636,6 +639,7 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
             barcode: hasSkuBarcode && barcode.trim() ? barcode.trim() : null,
             is_active: true,
             is_on_discount: isOnDiscount,
+            requires_box_return: requiresBoxReturn,
             is_promo: isPromo,
             discount_price: discountPrice ? parseFloat(discountPrice) : null,
           })
@@ -1108,6 +1112,21 @@ export function ProductFormContent({ productId }: ProductFormContentProps) {
                   checked={isOnDiscount}
                   onCheckedChange={setIsOnDiscount}
                   disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="requiresBoxReturn">Requiere devolución de caja al bodegón</Label>
+                  <p id="box-return-help" className="text-sm text-muted-foreground">
+                    Con delivery, el cliente entrega la caja vacía al repartidor y se aplica el recargo del bodegón.
+                  </p>
+                </div>
+                <Switch
+                  id="requiresBoxReturn"
+                  checked={requiresBoxReturn}
+                  onCheckedChange={setRequiresBoxReturn}
+                  aria-describedby="box-return-help"
                 />
               </div>
 

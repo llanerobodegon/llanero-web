@@ -14,6 +14,7 @@ export interface OrderItem {
   id: string
   productId: string
   productName: string
+  requiresBoxReturn: boolean
   productImageUrl: string | null
   quantity: number
   unitPriceUsd: number
@@ -82,6 +83,7 @@ export interface Order {
   bankAccount: OrderBankAccount | null
   subtotalUsd: number
   subtotalBs: number
+  returnDeliveryFeeUsd: number
   deliveryFeeUsd: number
   deliveryFeeBs: number
   totalUsd: number
@@ -202,6 +204,7 @@ function mapRowToOrder(row: any): Order {
     } : null,
     subtotalUsd: parseFloat(row.subtotal_usd),
     subtotalBs: parseFloat(row.subtotal_bs),
+    returnDeliveryFeeUsd: Number(row.return_delivery_fee_usd) || 0,
     deliveryFeeUsd: parseFloat(row.delivery_fee_usd || 0),
     deliveryFeeBs: parseFloat(row.delivery_fee_bs || 0),
     totalUsd: parseFloat(row.total_usd),
@@ -219,6 +222,7 @@ function mapRowToOrder(row: any): Order {
       id: string
       product_id: string
       product_name: string
+      requires_box_return?: boolean
       product_image_url: string | null
       quantity: number
       unit_price_usd: string
@@ -229,6 +233,7 @@ function mapRowToOrder(row: any): Order {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
+      requiresBoxReturn: item.requires_box_return ?? false,
       productImageUrl: item.product_image_url,
       quantity: item.quantity,
       unitPriceUsd: parseFloat(item.unit_price_usd),
@@ -353,6 +358,7 @@ class OrdersService {
           id,
           product_id,
           product_name,
+          requires_box_return,
           product_image_url,
           quantity,
           unit_price_usd,

@@ -462,6 +462,13 @@ export function OrderDetailDrawer({
                         >
                           <div className="flex-1">
                             <p className="font-medium text-sm">{item.productName}</p>
+                            {item.requiresBoxReturn && (
+                              <p className="text-xs font-medium">
+                                {item.quantity === 1
+                                  ? "Devolver 1 caja vacía al bodegón de origen"
+                                  : `Devolver ${item.quantity} cajas vacías al bodegón de origen`}
+                              </p>
+                            )}
                             <p className="text-xs text-muted-foreground">
                               {item.quantity} × {formatCurrency(item.unitPriceUsd, "USD")}
                             </p>
@@ -481,10 +488,16 @@ export function OrderDetailDrawer({
                       <span className="text-muted-foreground">Subtotal</span>
                       <span>{formatCurrency(order.subtotalUsd, "USD")}</span>
                     </div>
-                    {order.deliveryFeeUsd > 0 && (
+                    {order.deliveryFeeUsd > order.returnDeliveryFeeUsd && (
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Delivery</span>
-                        <span>{formatCurrency(order.deliveryFeeUsd, "USD")}</span>
+                        <span>{formatCurrency(order.deliveryFeeUsd - order.returnDeliveryFeeUsd, "USD")}</span>
+                      </div>
+                    )}
+                    {order.returnDeliveryFeeUsd > 0 && (
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Recargo por retorno de caja</span>
+                        <span>{formatCurrency(order.returnDeliveryFeeUsd, "USD")}</span>
                       </div>
                     )}
                     <Separator />
