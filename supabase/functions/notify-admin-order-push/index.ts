@@ -15,6 +15,7 @@ type Job = {
 }
 
 const allowedHosts = new Set(["fcm.googleapis.com", "web.push.apple.com"])
+type Outcome = "accepted" | "expired" | "retried" | "rejected" | "skipped"
 
 Deno.serve(async (request) => {
   if (request.method !== "POST") return new Response(null, { status: 405 })
@@ -33,14 +34,14 @@ Deno.serve(async (request) => {
   const { data, error } = await supabase.rpc("claim_admin_order_push")
   if (error) return new Response("Could not claim push jobs", { status: 500 })
 
-  const results = await Promise.allSettled((data as Job[]).map(async (job) => {
+  const results = await Promise.allSettled((data as Job[]).map(async (job): Promise<Outcome> => {
     const queue = () => supabase.from("admin_order_push_queue")
     const currentJob = {
       notification_id: job.notification_id,
       subscription_id: job.subscription_id,
       attempts: job.attempts,
     }
-    let retry = false
+    let outcome: Outcome = "skipped"
     if (job.order_id) {
       const endpoint = new URL(job.endpoint)
       if (endpoint.protocol === "https:" && !endpoint.port && !endpoint.username &&
@@ -68,24 +69,31 @@ Deno.serve(async (request) => {
           })
           await response.body?.cancel()
           if (!response.ok) throw { statusCode: response.status }
+          outcome = "accepted"
         } catch (err) {
           const status = (err as { statusCode?: number }).statusCode
           if (status === 404 || status === 410) {
             const result = await supabase.from("admin_web_push_subscriptions").delete().eq("id", job.subscription_id)
             if (result.error) throw result.error
-            return
+            return "expired"
           }
           console.error("Admin Web Push delivery failed", job.notification_id, status ?? "transport")
-          retry = job.attempts < 5 && (!status || status === 429 || status >= 500)
+          outcome = job.attempts < 5 && (!status || status === 429 || status >= 500)
+            ? "retried"
+            : "rejected"
         }
       }
     }
-    const result = retry
+    const result = outcome === "retried"
       ? await queue().update({ available_at: new Date(Date.now() + job.attempts * 60000).toISOString() }).match(currentJob)
       : await queue().delete().match(currentJob)
     if (result.error) throw result.error
+    return outcome
   }))
 
-  const failed = results.filter((result) => result.status === "rejected").length
-  return Response.json({ claimed: data.length, failed }, { status: failed ? 500 : 200 })
+  const counts = { accepted: 0, expired: 0, retried: 0, rejected: 0, skipped: 0, failed: 0 }
+  for (const result of results) {
+    counts[result.status === "fulfilled" ? result.value : "failed"]++
+  }
+  return Response.json({ claimed: data.length, ...counts }, { status: counts.failed ? 500 : 200 })
 })
