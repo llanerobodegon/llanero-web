@@ -1,5 +1,15 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
+import { getActiveStaff } from "@/lib/supabase/admin-access"
+
+async function canManageWarehouses(staff: NonNullable<Awaited<ReturnType<typeof getActiveStaff>>>, ids: string[]) {
+  if (staff.isAdmin) return true
+  if (ids.length === 0) return false
+  const { data, error } = await staff.supabase.from("warehouse_users").select("warehouse_id").eq("user_id", staff.user.id)
+  if (error) return false
+  const assigned = new Set(data.map((row) => row.warehouse_id))
+  return ids.every((id) => assigned.has(id))
+}
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -33,6 +43,8 @@ async function getDeliveryRoleId(supabaseAdmin: ReturnType<typeof getSupabaseAdm
 
 export async function DELETE(request: NextRequest) {
   try {
+    const staff = await getActiveStaff()
+    if (!staff) return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
     const supabaseAdmin = getSupabaseAdmin()
 
     const { searchParams } = new URL(request.url)
@@ -43,6 +55,13 @@ export async function DELETE(request: NextRequest) {
         { error: "ID de usuario requerido" },
         { status: 400 }
       )
+    }
+    const roleId = await getDeliveryRoleId(supabaseAdmin)
+    const { data: target } = await supabaseAdmin.from("users")
+      .select("role_id, warehouse_users(warehouse_id)").eq("id", userId).maybeSingle()
+    if (!target || !roleId || target.role_id !== roleId ||
+      !await canManageWarehouses(staff, target.warehouse_users.map((row) => row.warehouse_id))) {
+      return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
     }
 
     // Delete warehouse assignments first
@@ -88,6 +107,8 @@ export async function DELETE(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const staff = await getActiveStaff()
+    if (!staff) return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
     const supabaseAdmin = getSupabaseAdmin()
 
     const body = await request.json()
@@ -101,6 +122,11 @@ export async function POST(request: NextRequest) {
       deliveryStatus,
       warehouseIds,
     } = body
+    const assignments = warehouseIds ?? []
+    if (!Array.isArray(assignments) || assignments.some((id) => typeof id !== "string") ||
+      !await canManageWarehouses(staff, assignments)) {
+      return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
+    }
 
     // Validate required fields
     if (!firstName || !lastName || !email || !password) {

@@ -9,6 +9,7 @@ import { WarehouseProvider } from "@/src/contexts/warehouse-context"
 import { NotificationsProvider } from "@/src/contexts/notifications-context"
 import { CatalogAuditProvider } from "@/src/contexts/catalog-audit-context"
 import { AdminInstallProvider } from "@/src/components/notifications/admin-install"
+import { AdminSessionMonitor } from "@/src/components/admin-session-monitor"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -23,6 +24,7 @@ export default function AdminLayout({
 }) {
   return (
     <WarehouseProvider>
+      <AdminSessionMonitor />
       <BreadcrumbProvider>
         <NotificationsProvider>
           <SidebarProvider>

@@ -32,7 +32,7 @@ interface UseTeamViewModelReturn {
   setFilters: (filters: { roleId?: number }) => void
   createTeamMember: (data: CreateTeamMemberData) => Promise<TeamMember>
   updateTeamMember: (id: string, data: Partial<CreateTeamMemberData>) => Promise<TeamMember>
-  deleteTeamMember: (id: string) => Promise<void>
+  revokeTeamMemberAccess: (id: string) => Promise<void>
   refresh: () => Promise<void>
 }
 
@@ -117,9 +117,9 @@ export function useTeamViewModel(): UseTeamViewModelReturn {
     [fetchTeamMembers]
   )
 
-  const deleteTeamMember = useCallback(
+  const revokeTeamMemberAccess = useCallback(
     async (id: string): Promise<void> => {
-      await teamService.delete(id)
+      await teamService.revokeAccess(id)
       await fetchTeamMembers()
     },
     [fetchTeamMembers]
@@ -157,7 +157,7 @@ export function useTeamViewModel(): UseTeamViewModelReturn {
     setFilters: handleSetFilters,
     createTeamMember,
     updateTeamMember,
-    deleteTeamMember,
+    revokeTeamMemberAccess,
     refresh: fetchTeamMembers,
   }
 }

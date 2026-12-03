@@ -307,17 +307,9 @@ class TeamService {
     return member
   }
 
-  async delete(id: string): Promise<void> {
-    // Call the API route to delete the user (uses service role key server-side)
-    const response = await fetch(`/api/team?id=${id}`, {
-      method: "DELETE",
-    })
-
-    const result = await response.json()
-
-    if (!response.ok) {
-      throw new Error(result.error || "Failed to delete user")
-    }
+  async revokeAccess(id: string): Promise<void> {
+    const { error } = await supabase.rpc("revoke_staff_access", { p_user_id: id })
+    if (error) throw new Error(error.message)
   }
 }
 

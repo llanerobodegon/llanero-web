@@ -23,12 +23,12 @@ export function useLoginViewModel() {
 
       const { data: userData } = await supabase
         .from("users")
-        .select("role_id")
+        .select("role_id, is_active")
         .eq("id", user.id)
         .single();
 
       const roleId = userData?.role_id;
-      if (roleId !== 2 && roleId !== 3) {
+      if (!userData?.is_active || (roleId !== 2 && roleId !== 3)) {
         await authService.logout();
         setError("No tienes permisos para acceder al panel de administración");
         return;

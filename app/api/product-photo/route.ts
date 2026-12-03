@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
-import { createClient } from "@/lib/supabase/server"
+import { getActiveStaff } from "@/lib/supabase/admin-access"
 
 const table = "product_photo_transfers"
 const maxBytes = 1024 * 1024
@@ -15,16 +15,8 @@ function database() {
   return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
 
-async function editor() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  const { data } = await supabase.from("users").select("role_id").eq("id", user.id).single()
-  return data?.role_id === 2 || data?.role_id === 3 ? { user, supabase } : null
-}
-
 export async function POST(request: Request) {
-  const auth = await editor()
+  const auth = await getActiveStaff()
   if (!auth) return status(403)
   if (request.headers.get("origin") !== new URL(request.url).origin) return status(403)
   const { productId } = await request.json().catch(() => ({})) ?? {}
@@ -77,7 +69,7 @@ export async function PUT(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const auth = await editor()
+  const auth = await getActiveStaff()
   if (!auth) return status(403)
   const params = new URL(request.url).searchParams
   const id = params.get("id") ?? ""

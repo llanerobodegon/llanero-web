@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
+import { getActiveStaff } from "@/lib/supabase/admin-access"
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -23,6 +24,8 @@ function getSupabaseAdmin() {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const staff = await getActiveStaff()
+    if (!staff?.isAdmin) return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
     const supabaseAdmin = getSupabaseAdmin()
 
     const { searchParams } = new URL(request.url)
@@ -33,6 +36,10 @@ export async function DELETE(request: NextRequest) {
         { error: "ID de usuario requerido" },
         { status: 400 }
       )
+    }
+    const { data: target } = await supabaseAdmin.from("users").select("role_id").eq("id", userId).maybeSingle()
+    if (userId === staff.user.id || (target?.role_id !== 2 && target?.role_id !== 3)) {
+      return NextResponse.json({ error: "Miembro del equipo no válido" }, { status: 400 })
     }
 
     // Delete warehouse assignments first
@@ -78,6 +85,8 @@ export async function DELETE(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const staff = await getActiveStaff()
+    if (!staff?.isAdmin) return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
     const supabaseAdmin = getSupabaseAdmin()
 
     const body = await request.json()
@@ -109,6 +118,9 @@ export async function POST(request: NextRequest) {
       .single()
 
     const roleName = roleData?.name || "customer"
+    if (roleName !== "admin" && roleName !== "manager") {
+      return NextResponse.json({ error: "Rol de equipo no válido" }, { status: 400 })
+    }
 
     // Create user with password and auto-confirm email
     console.log("Creating user with email:", email)

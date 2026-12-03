@@ -51,20 +51,22 @@ export async function updateSession(request: NextRequest) {
   if (user && (request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname === "/auth")) {
     const { data: userData } = await supabase
       .from("users")
-      .select("role_id")
+      .select("role_id, is_active")
       .eq("id", user.id)
       .single()
 
     const roleId = userData?.role_id
-    const isAllowed = roleId === 2 || roleId === 3
+    const isAllowed = userData?.is_active === true && (roleId === 2 || roleId === 3)
 
     // Block unauthorized roles from admin
     if (request.nextUrl.pathname.startsWith("/admin") && !isAllowed) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: "local" })
       const url = request.nextUrl.clone()
       url.pathname = "/auth"
       url.searchParams.set("error", "unauthorized")
-      return NextResponse.redirect(url)
+      const redirect = NextResponse.redirect(url)
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+      return redirect
     }
 
     // Only redirect allowed roles from auth to admin

@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MoreVertical, Pencil, Trash2 } from "lucide-react"
+import { MoreVertical, Pencil, ShieldOff } from "lucide-react"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   TeamMember,
@@ -20,11 +20,11 @@ import {
 
 interface ColumnsProps {
   onEdit: (item: TeamMember) => void
-  onDelete: (item: TeamMember) => void
+  onRevoke: (item: TeamMember) => void
   currentUserId?: string
 }
 
-export function getColumns({ onEdit, onDelete, currentUserId }: ColumnsProps): ColumnDef<TeamMember>[] {
+export function getColumns({ onEdit, onRevoke, currentUserId }: ColumnsProps): ColumnDef<TeamMember>[] {
   return [
     {
       accessorKey: "name",
@@ -110,10 +110,10 @@ export function getColumns({ onEdit, onDelete, currentUserId }: ColumnsProps): C
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   variant="destructive"
-                  onClick={() => onDelete(item)}
+                  onClick={() => onRevoke(item)}
                 >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                  Eliminar
+                  <ShieldOff className="h-4 w-4 text-destructive" />
+                  Retirar acceso
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

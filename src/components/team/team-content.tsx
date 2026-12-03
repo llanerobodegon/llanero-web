@@ -75,7 +75,7 @@ export function TeamContent() {
     setPageSize,
     createTeamMember,
     updateTeamMember,
-    deleteTeamMember,
+    revokeTeamMemberAccess,
   } = useTeamViewModel()
 
   // Current user state
@@ -109,9 +109,9 @@ export function TeamContent() {
   const [warehousePopoverOpen, setWarehousePopoverOpen] = useState(false)
 
   // Delete dialog state
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [memberToDelete, setMemberToDelete] = useState<TeamMember | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const [revokeDialogOpen, setRevokeDialogOpen] = useState(false)
+  const [memberToRevoke, setMemberToRevoke] = useState<TeamMember | null>(null)
+  const [isRevoking, setIsRevoking] = useState(false)
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("")
@@ -228,25 +228,25 @@ export function TeamContent() {
     }
   }
 
-  const handleDeleteClick = (member: TeamMember) => {
-    setMemberToDelete(member)
-    setDeleteDialogOpen(true)
+  const handleRevokeClick = (member: TeamMember) => {
+    setMemberToRevoke(member)
+    setRevokeDialogOpen(true)
   }
 
-  const handleConfirmDelete = async () => {
-    if (!memberToDelete) return
+  const handleConfirmRevoke = async () => {
+    if (!memberToRevoke) return
 
-    setIsDeleting(true)
+    setIsRevoking(true)
     try {
-      await deleteTeamMember(memberToDelete.id)
-      toast.success("Miembro eliminado correctamente")
-      setDeleteDialogOpen(false)
-      setMemberToDelete(null)
+      await revokeTeamMemberAccess(memberToRevoke.id)
+      toast.success("Acceso retirado")
+      setRevokeDialogOpen(false)
+      setMemberToRevoke(null)
     } catch (err) {
-      console.error("Error deleting team member:", err)
-      toast.error("Error al eliminar el miembro")
+      console.error("Error revoking team access:", err)
+      toast.error(err instanceof Error ? err.message : "No se pudo retirar el acceso")
     } finally {
-      setIsDeleting(false)
+      setIsRevoking(false)
     }
   }
 
@@ -254,7 +254,7 @@ export function TeamContent() {
     () =>
       getColumns({
         onEdit: openEditDrawer,
-        onDelete: handleDeleteClick,
+        onRevoke: handleRevokeClick,
         currentUserId,
       }),
     [currentUserId]
@@ -667,33 +667,33 @@ export function TeamContent() {
         </SheetContent>
       </Sheet>
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={deleteDialogOpen} onOpenChange={(open) => !isDeleting && setDeleteDialogOpen(open)}>
+      {/* Confirmation dialog */}
+      <AlertDialog open={revokeDialogOpen} onOpenChange={(open) => !isRevoking && setRevokeDialogOpen(open)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar miembro?</AlertDialogTitle>
+            <AlertDialogTitle>¿Retirar acceso?</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta acción no se puede deshacer. Se eliminará permanentemente a{" "}
+              Se cerrarán las sesiones y se desactivarán los avisos de pedidos de{" "}
               <strong>
-                {memberToDelete && getFullName(memberToDelete)}
-              </strong>{" "}
-              del equipo.
+                {memberToRevoke && getFullName(memberToRevoke)}
+              </strong>.{" "}
+              El historial del equipo se conserva.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel disabled={isRevoking}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleConfirmDelete}
+              onClick={handleConfirmRevoke}
               className="bg-destructive text-white hover:bg-destructive/90"
-              disabled={isDeleting}
+              disabled={isRevoking}
             >
-              {isDeleting ? (
+              {isRevoking ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Eliminando...
+                  Retirando acceso…
                 </>
               ) : (
-                "Eliminar"
+                "Retirar acceso"
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
