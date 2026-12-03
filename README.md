@@ -33,7 +33,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 
 ## Avisos de pedidos con el panel cerrado
 
-1. Aplica la migración `046_admin_order_web_push.sql` en el proyecto Supabase del panel. Requiere que el disparador de avisos de pedidos de la migración 039 esté activo.
+1. Aplica las migraciones `046_admin_order_web_push.sql` y `047_admin_order_web_push_claim_types.sql` en el proyecto Supabase del panel. Requieren que el disparador de avisos de pedidos de la migración 039 esté activo.
 2. Genera un par VAPID con `npx web-push generate-vapid-keys`. Configura `ADMIN_WEB_PUSH_PUBLIC_KEY`, `ADMIN_WEB_PUSH_PRIVATE_KEY`, `ADMIN_WEB_PUSH_SUBJECT` (una URL HTTPS de contacto o un correo en formato `mailto:`) y `ADMIN_WEB_PUSH_WORKER_SECRET` (un valor aleatorio) como secretos de la función. Publica con `supabase functions deploy notify-admin-order-push`. El endpoint requiere un JWT del proyecto y la función verifica adicionalmente el encabezado `x-web-push-secret`.
 3. En Supabase Vault, guarda la URL del proyecto como `admin_web_push_project_url` y el mismo secreto de la función como `admin_web_push_worker_secret`. Con `pg_cron` y `pg_net` habilitados, programa el envío desde el SQL Editor:
 
