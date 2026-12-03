@@ -19,7 +19,9 @@ export function AdminWebPush() {
     async function prepare() {
       const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
         || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-      if (appleMobile && !window.matchMedia("(display-mode: standalone)").matches) {
+      const standalone = window.matchMedia("(display-mode: standalone)").matches
+        || (navigator as Navigator & { standalone?: boolean }).standalone === true
+      if (appleMobile && !standalone) {
         setMessage("Agrega Llanero Admin a la pantalla de inicio y ábrelo desde su ícono para activar los avisos.")
         return
       }

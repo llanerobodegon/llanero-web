@@ -14,6 +14,7 @@ import { useStoreSettingsViewModel } from "@/src/viewmodels/useStoreSettingsView
 import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 import { AppVersionSettingsCard } from "./app-version-settings"
 import { AdminWebPush } from "@/src/components/notifications/admin-web-push"
+import { AdminInstallButton } from "@/src/components/notifications/admin-install"
 
 function SettingsSkeleton() {
   return (
@@ -170,8 +171,9 @@ export function SettingsContent() {
                   Recibe un aviso cuando entre un pedido, incluso con el panel cerrado.
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
                 <AdminWebPush />
+                <AdminInstallButton />
               </CardContent>
             </Card>
           </TabsContent>
