@@ -62,15 +62,42 @@ export function AdminWebPush() {
     }
   }
 
+  async function testNotification() {
+    if (!registration) return
+    if (Notification.permission !== "granted") {
+      setMessage("Permite las notificaciones en los ajustes del navegador o del teléfono.")
+      return
+    }
+
+    setMessage("")
+    try {
+      await registration.showNotification("Prueba de Llanero Admin", {
+        body: "Este aviso comprueba las notificaciones de este dispositivo.",
+        icon: "/llanero-logo.png",
+        tag: "llanero-admin-device-test",
+      })
+      setMessage("Prueba solicitada. Busca «Prueba de Llanero Admin» en la barra de notificaciones.")
+    } catch {
+      setMessage("El navegador no pudo mostrar la prueba de notificación.")
+    }
+  }
+
   if (!publicKey) {
     return <p className="text-sm text-muted-foreground">Los avisos en segundo plano aún no están habilitados.</p>
   }
   return (
     <div className="space-y-2">
       {registration && (
-        <Button variant="outline" size="sm" onClick={toggle} disabled={busy}>
-          {enabled ? "Desactivar avisos en este dispositivo" : "Activar avisos de pedidos"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={toggle} disabled={busy}>
+            {enabled ? "Desactivar avisos en este dispositivo" : "Activar avisos de pedidos"}
+          </Button>
+          {enabled && (
+            <Button variant="outline" size="sm" onClick={testNotification} disabled={busy}>
+              Probar aviso en este dispositivo
+            </Button>
+          )}
+        </div>
       )}
       {!registration && !message && <p role="status" className="text-sm text-muted-foreground">Cargando…</p>}
       {message && <p aria-live="polite" className="text-sm text-muted-foreground">{message}</p>}

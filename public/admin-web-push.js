@@ -11,8 +11,9 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  const url = new URL("/admin/orders", self.location.origin)
-  url.searchParams.set("pedido", event.notification.data.orderId)
+  const orderId = event.notification.data?.orderId
+  const url = new URL(orderId ? "/admin/orders" : "/admin/settings", self.location.origin)
+  if (orderId) url.searchParams.set("pedido", orderId)
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
     const admin = windows.find((client) => new URL(client.url).pathname.startsWith("/admin/"))
