@@ -8,6 +8,9 @@ import { BreadcrumbProvider } from "@/src/contexts/breadcrumb-context"
 import { WarehouseProvider } from "@/src/contexts/warehouse-context"
 import { NotificationsProvider } from "@/src/contexts/notifications-context"
 import { CatalogAuditProvider } from "@/src/contexts/catalog-audit-context"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = { manifest: "/llanero-admin.webmanifest" }
 
 export default function AdminLayout({
   children,

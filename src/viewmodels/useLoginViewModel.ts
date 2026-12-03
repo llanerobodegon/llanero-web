@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { LoginCredentials } from "@/src/models/user.model";
 import { authService } from "@/src/services/auth.service";
 import { createClient } from "@/lib/supabase/client";
+import { parseAdminOrderId } from "@/src/lib/admin-order-link";
 
 const supabase = createClient();
 
@@ -33,7 +34,8 @@ export function useLoginViewModel() {
         return;
       }
 
-      router.push("/admin");
+      const orderId = parseAdminOrderId(new URLSearchParams(window.location.search).get("pedido"));
+      router.push(orderId ? `/admin/orders?pedido=${orderId}` : "/admin");
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Error al iniciar sesión";

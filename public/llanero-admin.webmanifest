@@ -1,0 +1,11 @@
+{
+  "id": "/admin",
+  "name": "Llanero Admin",
+  "short_name": "Llanero Admin",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "icons": [
+    { "src": "/llanero-logo.png", "sizes": "any", "type": "image/png" }
+  ]
+}

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { LoginCredentials } from "@/src/models/user.model";
+import { adminWebPushService } from "@/src/services/admin-web-push.service";
 
 const supabase = createClient();
 
@@ -20,6 +21,14 @@ export const authService = {
   },
 
   async logout() {
+    if ("serviceWorker" in navigator) {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration("/admin")
+        if (registration) await adminWebPushService.disable(registration)
+      } catch (error) {
+        console.error("Could not disable order alerts on this device", error)
+      }
+    }
     const { error } = await supabase.auth.signOut();
     if (error) {
       throw new Error(error.message);

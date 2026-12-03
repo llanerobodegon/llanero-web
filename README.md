@@ -31,6 +31,37 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
+## Avisos de pedidos con el panel cerrado
+
+1. Aplica la migración `046_admin_order_web_push.sql` en el proyecto Supabase del panel. Requiere que el disparador de avisos de pedidos de la migración 039 esté activo.
+2. Genera un par VAPID con `npx web-push generate-vapid-keys`. Configura `ADMIN_WEB_PUSH_PUBLIC_KEY`, `ADMIN_WEB_PUSH_PRIVATE_KEY`, `ADMIN_WEB_PUSH_SUBJECT` (una URL HTTPS de contacto o un correo en formato `mailto:`) y `ADMIN_WEB_PUSH_WORKER_SECRET` (un valor aleatorio) como secretos de la función. Publica con `supabase functions deploy notify-admin-order-push`. El endpoint requiere un JWT del proyecto y la función verifica adicionalmente el encabezado `x-web-push-secret`.
+3. En Supabase Vault, guarda la URL del proyecto como `admin_web_push_project_url` y el mismo secreto de la función como `admin_web_push_worker_secret`. Con `pg_cron` y `pg_net` habilitados, programa el envío desde el SQL Editor:
+
+   ```sql
+   select cron.schedule('notify-admin-order-push', '* * * * *', $job$
+     select net.http_post(
+       url := rtrim(project.decrypted_secret, '/') || '/functions/v1/notify-admin-order-push',
+       headers := jsonb_build_object(
+         'Authorization', 'Bearer ' || regexp_replace(jwt.decrypted_secret, '[[:space:]]', '', 'g'),
+         'x-web-push-secret', secret.decrypted_secret
+       ),
+       timeout_milliseconds := 20000
+     )
+     from vault.decrypted_secrets project
+     cross join vault.decrypted_secrets secret
+     cross join vault.decrypted_secrets jwt
+     where project.name = 'admin_web_push_project_url'
+       and secret.name = 'admin_web_push_worker_secret'
+       and jwt.name = 'service_role_key'
+       and exists (
+         select 1 from public.admin_order_push_queue where available_at <= now()
+       );
+   $job$);
+   ```
+
+4. Configura `NEXT_PUBLIC_ADMIN_WEB_PUSH_PUBLIC_KEY` con la misma clave pública en el despliegue web. En Android, abre el panel en Chrome. En iPhone con iOS 16.4 o posterior, agrega el panel a la pantalla de inicio y ábrelo desde el ícono. En **Configuración → Avisos de pedidos**, pulsa **Activar avisos de pedidos** y concede el permiso.
+5. Con el panel cerrado y ambos teléfonos bloqueados, registra un pedido de prueba. Comprueba que cada dispositivo autorizado reciba el aviso y que al tocarlo abra el pedido. El envío se procesa cada minuto y respeta los permisos vigentes de la cuenta.
+
 ## Project Structure
 
 ```

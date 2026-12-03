@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useStoreSettingsViewModel } from "@/src/viewmodels/useStoreSettingsViewModel"
 import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 import { AppVersionSettingsCard } from "./app-version-settings"
+import { AdminWebPush } from "@/src/components/notifications/admin-web-push"
 
 function SettingsSkeleton() {
   return (
@@ -144,19 +145,35 @@ export function SettingsContent() {
         <SettingsSkeleton />
       ) : settings ? (
         <Tabs defaultValue="estados" className="w-full">
-          <TabsList>
-            <TabsTrigger value="estados">
-              <Store className="h-4 w-4 mr-2" />
-              Estados
-            </TabsTrigger>
-            <TabsTrigger value="factura">
-              <FileText className="h-4 w-4 mr-2" />
-              Factura
-            </TabsTrigger>
-            <TabsTrigger value="app-version">Versión de la app</TabsTrigger>
-          </TabsList>
+          <div className="overflow-x-auto">
+            <TabsList>
+              <TabsTrigger value="estados">
+                <Store className="h-4 w-4 mr-2" />
+                Estados
+              </TabsTrigger>
+              <TabsTrigger value="factura">
+                <FileText className="h-4 w-4 mr-2" />
+                Factura
+              </TabsTrigger>
+              <TabsTrigger value="app-version">Versión de la app</TabsTrigger>
+              <TabsTrigger value="order-alerts">Avisos de pedidos</TabsTrigger>
+            </TabsList>
+          </div>
           <TabsContent value="app-version" className="mt-4">
             <AppVersionSettingsCard />
+          </TabsContent>
+          <TabsContent value="order-alerts" className="mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Avisos en este dispositivo</CardTitle>
+                <CardDescription>
+                  Recibe un aviso cuando entre un pedido, incluso con el panel cerrado.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AdminWebPush />
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="estados" className="space-y-6 mt-4">

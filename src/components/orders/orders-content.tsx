@@ -43,7 +43,7 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   "cancelled",
 ]
 
-export function OrdersContent() {
+export function OrdersContent({ initialOrderId }: { initialOrderId?: string }) {
   const { selectedWarehouse } = useWarehouseContext()
   const showWarehouse = selectedWarehouse === null
   const {
@@ -74,7 +74,11 @@ export function OrdersContent() {
   const [searchQuery, setSearchQuery] = useState("")
 
   // Drawer state
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(Boolean(initialOrderId))
+
+  useEffect(() => {
+    if (initialOrderId) void selectOrder(initialOrderId)
+  }, [initialOrderId, selectOrder])
 
   // Status filter state (multiple selection)
   const [selectedStatuses, setSelectedStatuses] = useState<OrderStatus[]>([])
@@ -126,10 +130,10 @@ export function OrdersContent() {
     return result
   }, [statusFilteredOrders, searchQuery])
 
-  const handleViewOrder = async (order: OrderListItem) => {
+  const handleViewOrder = useCallback(async (order: OrderListItem) => {
     setIsDrawerOpen(true)
     await selectOrder(order.id)
-  }
+  }, [selectOrder])
 
   const handleCloseDrawer = () => {
     setIsDrawerOpen(false)
@@ -142,7 +146,7 @@ export function OrdersContent() {
         onView: handleViewOrder,
         showWarehouse,
       }),
-    [showWarehouse]
+    [handleViewOrder, showWarehouse]
   )
 
   if (isLoading) {
