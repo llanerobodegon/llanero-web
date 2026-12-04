@@ -154,6 +154,7 @@ export function OrderDetailDrawer({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isOpeningProof, setIsOpeningProof] = useState(false)
   const [activeTab, setActiveTab] = useState("details")
+  const sellerReadOnly = seller && (order?.status === "completed" || Boolean(order?.deliveredAt))
   const [status, setStatus] = useState<OrderStatus | "">("")
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "">("")
   const [deliveryPersonId, setDeliveryPersonId] = useState<string>("")
@@ -175,7 +176,7 @@ export function OrderDetailDrawer({
   }
 
   const handleSave = async () => {
-    if (!order) return
+    if (!order || sellerReadOnly) return
 
     setIsSaving(true)
     try {
@@ -209,7 +210,7 @@ export function OrderDetailDrawer({
       }
     } catch (err) {
       console.error("Error updating order:", err)
-      toast.error("Error al actualizar el pedido")
+      toast.error(seller && err instanceof Error ? err.message : "Error al actualizar el pedido")
     } finally {
       setIsSaving(false)
     }
@@ -295,22 +296,23 @@ export function OrderDetailDrawer({
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : order ? (
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+          <Tabs value={sellerReadOnly ? "details" : activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
             <div className="px-6 pt-4">
-              <TabsList className={seller ? "grid w-full grid-cols-2" : "grid w-full grid-cols-3"}>
+              <TabsList className={sellerReadOnly ? "grid w-full grid-cols-1" : seller ? "grid w-full grid-cols-2" : "grid w-full grid-cols-3"}>
                 <TabsTrigger value="details" className="gap-2 cursor-pointer">
                   <FileText className="h-4 w-4" />
                   Detalles
                 </TabsTrigger>
-                <TabsTrigger value="manage" className="gap-2 cursor-pointer">
+                {!sellerReadOnly && <TabsTrigger value="manage" className="gap-2 cursor-pointer">
                   <Settings className="h-4 w-4" />
                   Gestionar
-                </TabsTrigger>
+                </TabsTrigger>}
                 {!seller && <TabsTrigger value="danger" className="gap-2 cursor-pointer text-destructive data-[state=active]:text-destructive">
                   <AlertTriangle className="h-4 w-4" />
                   Peligro
                 </TabsTrigger>}
               </TabsList>
+              {sellerReadOnly && <p className="mt-3 text-sm text-muted-foreground">Pedido completado. Disponible para consulta.</p>}
             </div>
 
             <TabsContent value="details" className="flex-1 overflow-hidden m-0">
@@ -741,7 +743,7 @@ export function OrderDetailDrawer({
               >
                 Cerrar
               </Button>
-              <Button
+              {!sellerReadOnly && <Button
                 className="flex-1"
                 onClick={handleSave}
                 disabled={isSaving || !order}
@@ -754,7 +756,7 @@ export function OrderDetailDrawer({
                 ) : (
                   "Guardar Cambios"
                 )}
-              </Button>
+              </Button>}
             </div>
           </SheetFooter>
         )}
