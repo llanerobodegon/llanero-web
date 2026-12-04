@@ -20,7 +20,46 @@ export interface StoreSettings {
   invoiceMessage: string
 }
 
+export interface WarehouseOpeningDay {
+  day: number
+  opens: number
+  closes: number
+}
+
+export interface WarehouseOpeningHours {
+  warehouse_id: string
+  enabled: boolean
+  hours: WarehouseOpeningDay[]
+  is_open: boolean
+  next_at: string | null
+}
+
 class StoreSettingsService {
+  async getWarehouseOpeningHours(): Promise<WarehouseOpeningHours[]> {
+    const { data, error } = await supabase.rpc("get_warehouse_opening_hours")
+    if (error) throw new Error(error.message)
+    return data ?? []
+  }
+
+  async saveWarehouseOpeningHours(id: string, enabled: boolean, hours: WarehouseOpeningDay[]): Promise<void> {
+    const { error } = await supabase.rpc("save_warehouse_opening_hours", {
+      p_warehouse_id: id, p_enabled: enabled, p_hours: hours,
+    })
+    if (error) throw new Error(error.message)
+  }
+
+  async setWarehouseOpening(id: string, open: boolean): Promise<void> {
+    const { error } = await supabase.rpc("set_warehouse_opening_override", {
+      p_warehouse_id: id, p_open: open,
+    })
+    if (error) throw new Error(error.message)
+  }
+
+  async setStoreOpening(open: boolean): Promise<void> {
+    const { error } = await supabase.rpc("set_store_opening", { p_open: open })
+    if (error) throw new Error(error.message)
+  }
+
   async getAppVersionSettings(): Promise<AppVersionSettings> {
     const { data, error } = await supabase.from("store_settings")
       .select("value").eq("key", APP_VERSION_KEY).maybeSingle()

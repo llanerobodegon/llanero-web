@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Store, FileText, Loader2, Warehouse } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,6 +14,7 @@ import { useStoreSettingsViewModel } from "@/src/viewmodels/useStoreSettingsView
 import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 import { AppVersionSettingsCard } from "./app-version-settings"
 import { OrderAlertsCard } from "./order-alerts-card"
+import { WarehouseHoursCard } from "./warehouse-hours-card"
 
 function SettingsSkeleton() {
   return (
@@ -41,7 +42,7 @@ function SettingsSkeleton() {
   )
 }
 
-export function SettingsContent() {
+export function SettingsContent({ canManageSchedule }: { canManageSchedule: boolean }) {
   const {
     settings,
     isLoading,
@@ -59,11 +60,19 @@ export function SettingsContent() {
   const [invoiceMessageDraft, setInvoiceMessageDraft] = useState<string | null>(null)
   const [isSavingMessage, setIsSavingMessage] = useState(false)
   const [togglingWarehouseId, setTogglingWarehouseId] = useState<string | null>(null)
+  const [scheduleRevision, setScheduleRevision] = useState(0)
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refreshWarehouses()
+    }, 30000)
+    return () => window.clearInterval(interval)
+  }, [refreshWarehouses])
 
   const handleStoreOpenChange = async (checked: boolean) => {
     try {
       await updateStoreOpen(checked)
-      await Promise.all(warehouses.map((w) => toggleWarehouseOpen(w.id, checked)))
+      setScheduleRevision((value) => value + 1)
       await refreshWarehouses()
       toast.success(checked ? "Tienda abierta" : "Tienda cerrada")
     } catch {
@@ -84,6 +93,7 @@ export function SettingsContent() {
     try {
       setTogglingWarehouseId(warehouseId)
       await toggleWarehouseOpen(warehouseId, checked)
+      setScheduleRevision((value) => value + 1)
       await refreshWarehouses()
       toast.success(checked ? "Bodegón abierto" : "Bodegón cerrado")
     } catch {
@@ -97,6 +107,7 @@ export function SettingsContent() {
     try {
       setTogglingWarehouseId(warehouseId)
       await setWarehouseVisibility(warehouseId, isVisible)
+      setScheduleRevision((value) => value + 1)
       await refreshWarehouses()
       toast.success(isVisible ? "Bodegón visible en la app" : "Bodegón oculto en la app")
     } catch {
@@ -167,6 +178,17 @@ export function SettingsContent() {
           </TabsContent>
 
           <TabsContent value="estados" className="space-y-6 mt-4">
+            {canManageSchedule && (
+              <WarehouseHoursCard
+                warehouses={warehouses}
+                storeOpen={settings.storeOpen}
+                revision={scheduleRevision}
+                onSaved={() => {
+                  setScheduleRevision((value) => value + 1)
+                  void refreshWarehouses()
+                }}
+              />
+            )}
             {/* Store Status Card */}
             <Card>
               <CardHeader>
@@ -175,7 +197,7 @@ export function SettingsContent() {
                   <CardTitle className="text-base">Estado de la Tienda</CardTitle>
                 </div>
                 <CardDescription>
-                  Controla si la tienda está disponible para recibir pedidos
+                  El cierre general pausa los pedidos de todos los bodegones, incluso si tienen horario automático.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -192,7 +214,7 @@ export function SettingsContent() {
                     id="store-open"
                     checked={settings.storeOpen}
                     onCheckedChange={handleStoreOpenChange}
-                    disabled={isSaving || togglingWarehouseId !== null}
+                    disabled={!canManageSchedule || isSaving || togglingWarehouseId !== null}
                   />
                 </div>
               </CardContent>
@@ -207,7 +229,7 @@ export function SettingsContent() {
                     <CardTitle className="text-base">Estado por Bodegón</CardTitle>
                   </div>
                   <CardDescription>
-                    Controla la apertura y la visibilidad de cada bodegón en la app.
+                  Controla la apertura y la visibilidad de cada bodegón. Si tiene horario automático, el cambio manual dura hasta el siguiente cambio programado.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -218,7 +240,7 @@ export function SettingsContent() {
                         <p className="text-sm text-muted-foreground">
                           {!warehouse.isActive
                             ? "Oculto en la app · No recibe pedidos"
-                            : warehouse.isOpen
+                            : settings.storeOpen && warehouse.isOpen
                               ? "Visible en la app · Abierto"
                               : "Visible en la app · Cerrado"}
                         </p>
@@ -227,9 +249,9 @@ export function SettingsContent() {
                         <Switch
                           id={`warehouse-open-${warehouse.id}`}
                           aria-label={`Apertura de ${warehouse.name}`}
-                          checked={warehouse.isOpen}
+                          checked={settings.storeOpen && warehouse.isOpen}
                           onCheckedChange={(checked) => handleWarehouseOpenChange(warehouse.id, checked)}
-                          disabled={isSaving || togglingWarehouseId !== null}
+                          disabled={!settings.storeOpen || isSaving || togglingWarehouseId !== null}
                         />
                         <Button type="button" size="sm" variant="outline"
                           aria-label={`${warehouse.isActive ? "Ocultar" : "Mostrar"} ${warehouse.name} en la app`}

@@ -49,7 +49,7 @@ export function useStoreSettingsViewModel(): UseStoreSettingsViewModelReturn {
   const updateStoreOpen = useCallback(async (value: boolean) => {
     try {
       setIsSaving(true)
-      await storeSettingsService.updateSetting("store_open", String(value))
+      await storeSettingsService.setStoreOpening(value)
       setSettings((prev) => prev ? { ...prev, storeOpen: value } : null)
     } catch (err) {
       console.error("Error updating store open:", err)
@@ -88,7 +88,7 @@ export function useStoreSettingsViewModel(): UseStoreSettingsViewModelReturn {
   const toggleWarehouseOpen = useCallback(async (warehouseId: string, isOpen: boolean) => {
     try {
       setIsSaving(true)
-      await warehouseService.update(warehouseId, { isOpen })
+      await storeSettingsService.setWarehouseOpening(warehouseId, isOpen)
     } catch (err) {
       console.error("Error toggling warehouse open:", err)
       throw err
