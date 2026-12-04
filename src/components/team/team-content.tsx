@@ -131,7 +131,7 @@ export function TeamContent() {
 
   // Reset form
   const resetForm = () => {
-    setRoleId(roles.length > 0 ? roles[0].id : null)
+    setRoleId(roles.find((role) => role.name === "seller")?.id ?? null)
     setSelectedWarehouses([])
     setFirstName("")
     setLastName("")
@@ -188,10 +188,11 @@ export function TeamContent() {
 
   // Form validation
   const isFormValid = useMemo(() => {
+    if (roles.find((role) => role.id === roleId)?.name === "seller" && selectedWarehouses.length === 0) return false
     const baseValid = roleId && firstName.trim() && lastName.trim() && email.trim()
     if (editingMember) return baseValid
     return baseValid && password.length >= 8
-  }, [roleId, firstName, lastName, email, password, editingMember])
+  }, [roleId, firstName, lastName, email, password, editingMember, roles, selectedWarehouses])
 
   const handleSubmit = async () => {
     if (!isFormValid || !roleId) return

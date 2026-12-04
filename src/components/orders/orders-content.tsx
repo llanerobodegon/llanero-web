@@ -43,7 +43,7 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   "cancelled",
 ]
 
-export function OrdersContent({ initialOrderId }: { initialOrderId?: string }) {
+export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: string; seller: boolean }) {
   const { selectedWarehouse } = useWarehouseContext()
   const showWarehouse = selectedWarehouse === null
   const {
@@ -361,6 +361,7 @@ export function OrdersContent({ initialOrderId }: { initialOrderId?: string }) {
 
       {/* Order Detail Drawer */}
       <OrderDetailDrawer
+        seller={seller}
         order={selectedOrder}
         isOpen={isDrawerOpen}
         isLoading={isLoadingOrder}

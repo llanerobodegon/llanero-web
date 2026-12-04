@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
 import { getActiveStaff } from "@/lib/supabase/admin-access"
+import { parsePanelRole } from "@/lib/supabase/panel-role"
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -38,7 +39,8 @@ export async function DELETE(request: NextRequest) {
       )
     }
     const { data: target } = await supabaseAdmin.from("users").select("role_id").eq("id", userId).maybeSingle()
-    if (userId === staff.user.id || (target?.role_id !== 2 && target?.role_id !== 3)) {
+    const { data: role } = await supabaseAdmin.from("roles").select("name").eq("id", target?.role_id ?? 0).maybeSingle()
+    if (userId === staff.user.id || !parsePanelRole(role?.name)) {
       return NextResponse.json({ error: "Miembro del equipo no válido" }, { status: 400 })
     }
 
@@ -117,9 +119,18 @@ export async function POST(request: NextRequest) {
       .eq("id", roleId)
       .single()
 
-    const roleName = roleData?.name || "customer"
-    if (roleName !== "admin" && roleName !== "manager") {
+    const roleName = parsePanelRole(roleData?.name)
+    if (!roleName) {
       return NextResponse.json({ error: "Rol de equipo no válido" }, { status: 400 })
+    }
+    if (roleName === "seller") {
+      if (!Array.isArray(warehouseIds) || warehouseIds.length === 0) {
+        return NextResponse.json({ error: "Selecciona al menos un bodegón para la vendedora" }, { status: 400 })
+      }
+      const { data: warehouses, error } = await supabaseAdmin.from("warehouses").select("id").in("id", warehouseIds)
+      if (error || warehouses.length !== new Set(warehouseIds).size || warehouseIds.length !== warehouses.length) {
+        return NextResponse.json({ error: "Revisa los bodegones seleccionados" }, { status: 400 })
+      }
     }
 
     // Create user with password and auto-confirm email
@@ -219,6 +230,12 @@ export async function POST(request: NextRequest) {
 
       if (warehouseError) {
         console.error("Error assigning warehouses:", warehouseError)
+        if (roleName === "seller") {
+          return NextResponse.json(
+            { error: "La cuenta se creó sin bodegones. Asígnalos desde Equipo → Editar." },
+            { status: 500 }
+          )
+        }
         // Don't fail the whole operation for warehouse assignment
       }
     }

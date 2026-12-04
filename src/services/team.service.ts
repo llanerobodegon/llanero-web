@@ -5,7 +5,7 @@ import { PaginationParams, PaginatedResponse } from "@/src/types/pagination"
 
 const supabase = createClient()
 
-export type RoleName = "admin" | "manager"
+export type RoleName = "admin" | "manager" | "seller"
 
 export interface Role {
   id: number
@@ -71,7 +71,7 @@ class TeamService {
     const { data, error } = await supabase
       .from("roles")
       .select("*")
-      .in("name", ["admin", "manager"])
+      .in("name", ["admin", "manager", "seller"])
       .order("id")
 
     if (error) {
@@ -105,11 +105,11 @@ class TeamService {
     const from = (page - 1) * pageSize
     const to = from + pageSize - 1
 
-    // Get role IDs for team members (admin and manager, excluding delivery)
+    // Get role IDs for panel staff.
     const { data: teamRoles } = await supabase
       .from("roles")
       .select("id")
-      .in("name", ["admin", "manager"])
+      .in("name", ["admin", "manager", "seller"])
 
     const teamRoleIds = teamRoles?.map((r) => r.id) || []
 
@@ -320,6 +320,7 @@ export function getRoleLabel(roleName: string): string {
   const labels: Record<string, string> = {
     admin: "Administrador",
     manager: "Gerente",
+    seller: "Vendedora",
     delivery: "Repartidor",
     customer: "Cliente",
   }

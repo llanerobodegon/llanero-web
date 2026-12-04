@@ -1,13 +1,19 @@
 import { createClient } from "./server"
+import { parsePanelRole } from "./panel-role"
 
-export async function getActiveStaff() {
+export async function getPanelStaff() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const { data: profile } = await supabase.from("users").select("role_id, is_active")
-    .eq("id", user.id).maybeSingle()
-  if (!profile?.is_active || (profile.role_id !== 2 && profile.role_id !== 3)) return null
+  const { data } = await supabase.rpc("admin_panel_role")
+  const role = parsePanelRole(data)
+  if (!role) return null
 
-  return { user, supabase, isAdmin: profile.role_id === 2 }
+  return { user, supabase, role, isAdmin: role === "admin" }
+}
+
+export async function getActiveStaff() {
+  const staff = await getPanelStaff()
+  return staff?.role === "seller" ? null : staff
 }

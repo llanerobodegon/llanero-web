@@ -521,8 +521,14 @@ const PAYMENT_PROOF_URL_TTL = 60 * 10
  * - Comprobantes nuevos: `payment_proof_url` es `payment-receipts/<uid>/<archivo>` (bucket
  *   privado) y se crea un enlace firmado temporal; solo admin y gerentes pueden crearlo.
  */
-export async function getPaymentProofUrl(value: string): Promise<string> {
+export async function getPaymentProofUrl(value: string, sellerOrderId?: string): Promise<string> {
   if (/^https?:\/\//i.test(value)) return value
+  if (sellerOrderId) {
+    const response = await fetch(`/api/order-payment-proof?id=${encodeURIComponent(sellerOrderId)}`)
+    if (!response.ok) throw new Error("No se pudo abrir el comprobante")
+    const { url } = await response.json()
+    return url
+  }
 
   const prefix = `${PAYMENT_RECEIPTS_BUCKET}/`
   const path = value.startsWith(prefix) ? value.slice(prefix.length) : value

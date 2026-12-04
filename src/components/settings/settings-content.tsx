@@ -13,8 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useStoreSettingsViewModel } from "@/src/viewmodels/useStoreSettingsViewModel"
 import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 import { AppVersionSettingsCard } from "./app-version-settings"
-import { AdminWebPush } from "@/src/components/notifications/admin-web-push"
-import { AdminInstallButton } from "@/src/components/notifications/admin-install"
+import { OrderAlertsCard } from "./order-alerts-card"
 
 function SettingsSkeleton() {
   return (
@@ -164,18 +163,7 @@ export function SettingsContent() {
             <AppVersionSettingsCard />
           </TabsContent>
           <TabsContent value="order-alerts" className="mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Avisos en este dispositivo</CardTitle>
-                <CardDescription>
-                  Recibe un aviso cuando entre un pedido, incluso con el panel cerrado.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <AdminWebPush />
-                <AdminInstallButton />
-              </CardContent>
-            </Card>
+            <OrderAlertsCard />
           </TabsContent>
 
           <TabsContent value="estados" className="space-y-6 mt-4">

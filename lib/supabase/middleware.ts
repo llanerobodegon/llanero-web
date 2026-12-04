@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { parsePanelRole } from "./panel-role"
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -49,17 +50,11 @@ export async function updateSession(request: NextRequest) {
 
   // Role-based access control for authenticated users
   if (user && (request.nextUrl.pathname.startsWith("/admin") || request.nextUrl.pathname === "/auth")) {
-    const { data: userData } = await supabase
-      .from("users")
-      .select("role_id, is_active")
-      .eq("id", user.id)
-      .single()
-
-    const roleId = userData?.role_id
-    const isAllowed = userData?.is_active === true && (roleId === 2 || roleId === 3)
+    const { data } = await supabase.rpc("admin_panel_role")
+    const role = parsePanelRole(data)
 
     // Block unauthorized roles from admin
-    if (request.nextUrl.pathname.startsWith("/admin") && !isAllowed) {
+    if (request.nextUrl.pathname.startsWith("/admin") && !role) {
       await supabase.auth.signOut({ scope: "local" })
       const url = request.nextUrl.clone()
       url.pathname = "/auth"
@@ -70,7 +65,13 @@ export async function updateSession(request: NextRequest) {
     }
 
     // Only redirect allowed roles from auth to admin
-    if (request.nextUrl.pathname === "/auth" && isAllowed) {
+    const path = request.nextUrl.pathname
+    if (role === "seller" && !["/admin/orders", "/admin/settings", "/admin/account"].includes(path)) {
+      const url = request.nextUrl.clone()
+      url.pathname = "/admin/orders"
+      return NextResponse.redirect(url)
+    }
+    if (path === "/auth" && role) {
       const url = request.nextUrl.clone()
       url.pathname = "/admin"
       return NextResponse.redirect(url)

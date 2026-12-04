@@ -6,6 +6,7 @@ import { LoginCredentials } from "@/src/models/user.model";
 import { authService } from "@/src/services/auth.service";
 import { createClient } from "@/lib/supabase/client";
 import { parseAdminOrderId } from "@/src/lib/admin-order-link";
+import { parsePanelRole } from "@/lib/supabase/panel-role";
 
 const supabase = createClient();
 
@@ -19,23 +20,17 @@ export function useLoginViewModel() {
     setError(null);
 
     try {
-      const { user } = await authService.login(credentials);
-
-      const { data: userData } = await supabase
-        .from("users")
-        .select("role_id, is_active")
-        .eq("id", user.id)
-        .single();
-
-      const roleId = userData?.role_id;
-      if (!userData?.is_active || (roleId !== 2 && roleId !== 3)) {
+      await authService.login(credentials);
+      const { data } = await supabase.rpc("admin_panel_role");
+      const role = parsePanelRole(data);
+      if (!role) {
         await authService.logout();
         setError("No tienes permisos para acceder al panel de administración");
         return;
       }
 
       const orderId = parseAdminOrderId(new URLSearchParams(window.location.search).get("pedido"));
-      router.push(orderId ? `/admin/orders?pedido=${orderId}` : "/admin");
+      router.push(orderId ? `/admin/orders?pedido=${orderId}` : role === "seller" ? "/admin/orders" : "/admin");
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Error al iniciar sesión";

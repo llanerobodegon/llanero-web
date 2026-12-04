@@ -72,6 +72,7 @@ import {
 } from "@/src/services/orders.service"
 
 interface OrderDetailDrawerProps {
+  seller: boolean
   order: Order | null
   isOpen: boolean
   isLoading: boolean
@@ -140,6 +141,7 @@ const ORDER_STATUSES: OrderStatus[] = [
 const PAYMENT_STATUSES: PaymentStatus[] = ["pending", "verified", "rejected"]
 
 export function OrderDetailDrawer({
+  seller,
   order,
   isOpen,
   isLoading,
@@ -185,10 +187,10 @@ export function OrderDetailDrawer({
       if (paymentStatus && paymentStatus !== order.paymentStatus) {
         updateData.paymentStatus = paymentStatus
       }
-      if (deliveryPersonId !== (order.deliveryPerson?.id || "")) {
+      if (!seller && deliveryPersonId !== (order.deliveryPerson?.id || "")) {
         updateData.deliveryPersonId = deliveryPersonId || null
       }
-      if (adminNotes !== (order.adminNotes || "")) {
+      if (!seller && adminNotes !== (order.adminNotes || "")) {
         updateData.adminNotes = adminNotes
       }
 
@@ -234,7 +236,7 @@ export function OrderDetailDrawer({
     const tab = window.open("", "_blank")
     setIsOpeningProof(true)
     try {
-      const url = await getPaymentProofUrl(value)
+      const url = await getPaymentProofUrl(value, seller ? order?.id : undefined)
       if (tab) {
         tab.opener = null
         tab.location.href = url
@@ -295,7 +297,7 @@ export function OrderDetailDrawer({
         ) : order ? (
           <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
             <div className="px-6 pt-4">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className={seller ? "grid w-full grid-cols-2" : "grid w-full grid-cols-3"}>
                 <TabsTrigger value="details" className="gap-2 cursor-pointer">
                   <FileText className="h-4 w-4" />
                   Detalles
@@ -304,10 +306,10 @@ export function OrderDetailDrawer({
                   <Settings className="h-4 w-4" />
                   Gestionar
                 </TabsTrigger>
-                <TabsTrigger value="danger" className="gap-2 cursor-pointer text-destructive data-[state=active]:text-destructive">
+                {!seller && <TabsTrigger value="danger" className="gap-2 cursor-pointer text-destructive data-[state=active]:text-destructive">
                   <AlertTriangle className="h-4 w-4" />
                   Peligro
-                </TabsTrigger>
+                </TabsTrigger>}
               </TabsList>
             </div>
 
@@ -613,7 +615,7 @@ export function OrderDetailDrawer({
                   </div>
 
                   {/* Delivery Person */}
-                  {order.deliveryType === "delivery" && (
+                  {!seller && order.deliveryType === "delivery" && (
                     <div className="space-y-2">
                       <Label>Repartidor Asignado</Label>
                       <Select
@@ -637,7 +639,7 @@ export function OrderDetailDrawer({
                   )}
 
                   {/* Admin Notes */}
-                  <div className="space-y-2">
+                  {!seller && <div className="space-y-2">
                     <Label>Notas Internas</Label>
                     <Textarea
                       placeholder="Notas internas del pedido..."
@@ -646,7 +648,7 @@ export function OrderDetailDrawer({
                       disabled={isSaving}
                       rows={4}
                     />
-                  </div>
+                  </div>}
                 </div>
               </ScrollArea>
             </TabsContent>

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react"
 import { createClient } from "@/lib/supabase/client"
+import { parsePanelRole } from "@/lib/supabase/panel-role"
 
 export function AdminSessionMonitor() {
   useEffect(() => {
@@ -19,9 +20,8 @@ export function AdminSessionMonitor() {
           window.location.replace("/auth")
           return
         }
-        const { data, error } = await supabase.from("users").select("is_active, role_id")
-          .eq("id", session.user.id).maybeSingle()
-        if (disposed || error || (data?.is_active && (data.role_id === 2 || data.role_id === 3))) return
+        const { data, error } = await supabase.rpc("admin_panel_role")
+        if (disposed || error || parsePanelRole(data)) return
         await supabase.auth.signOut({ scope: "local" })
         if (!disposed) window.location.replace("/auth?error=unauthorized")
       } finally {

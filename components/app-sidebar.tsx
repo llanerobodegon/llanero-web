@@ -1,5 +1,7 @@
 "use client"
 
+import { parsePanelRole, type PanelRole } from "@/lib/supabase/panel-role"
+
 import * as React from "react"
 import { useEffect, useState } from "react"
 import { Package, Building2, CreditCard, Users, Truck, UserRound, ShoppingBag, LayoutDashboard, Megaphone, FileBarChart } from "lucide-react"
@@ -96,8 +98,10 @@ const managerHiddenItems = ["Bodegones", "Equipo", "Clientes", "Marketing"]
 // Subitems hidden for manager role
 const managerHiddenSubItems = ["Categorías", "Subcategorías"]
 
-function getNavItemsForRole(roleId: number | null) {
-  if (roleId !== 3) return allNavItems // Admin or loading: full access
+function getNavItemsForRole(role: PanelRole | null) {
+  if (role === "admin") return allNavItems
+  if (role === "seller") return allNavItems.filter((item) => item.url === "/admin/orders")
+  if (role !== "manager") return []
 
   // Manager: filtered access
   return allNavItems
@@ -116,7 +120,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     name: "Usuario",
     email: "",
   })
-  const [roleId, setRoleId] = useState<number | null>(null)
+  const [role, setRole] = useState<PanelRole | null>(null)
 
   useEffect(() => {
     const supabase = createClient()
@@ -129,13 +133,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           email: authUser.email || "",
         })
 
-        const { data: userData } = await supabase
-          .from("users")
-          .select("role_id")
-          .eq("id", authUser.id)
-          .single()
-
-        setRoleId(userData?.role_id ?? null)
+        const { data } = await supabase.rpc("admin_panel_role")
+        setRole(parsePanelRole(data))
       }
     }
 
@@ -153,7 +152,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     return () => subscription.unsubscribe()
   }, [])
 
-  const navItems = getNavItemsForRole(roleId)
+  const navItems = getNavItemsForRole(role)
 
   return (
     <Sidebar collapsible="icon" {...props}>
