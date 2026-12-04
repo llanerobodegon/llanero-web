@@ -25,14 +25,17 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { authService } from "@/src/services/auth.service"
+import type { PanelRole } from "@/lib/supabase/panel-role"
 
 export function NavUser({
   user,
+  role,
 }: {
   user: {
     name: string
     email: string
   }
+  role: PanelRole | null
 }) {
   const { isMobile } = useSidebar()
   const router = useRouter()
@@ -80,12 +83,14 @@ export function NavUser({
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild className="cursor-pointer">
-              <Link href="/admin/settings">
-                <Store />
-                Configuración de tienda
-              </Link>
-            </DropdownMenuItem>
+            {(role === "admin" || role === "manager") && (
+              <DropdownMenuItem asChild className="cursor-pointer">
+                <Link href="/admin/settings">
+                  <Store />
+                  Configuración de tienda
+                </Link>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem asChild className="cursor-pointer">
               <Link href="/admin/account">
                 <Settings />

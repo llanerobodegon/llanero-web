@@ -28,6 +28,7 @@ import { useNotifications } from "@/src/contexts/notifications-context"
 const routeDisplayNames: Record<string, string> = {
   admin: "Dashboard",
   orders: "Pedidos",
+  "order-alerts": "Avisos de pedidos",
   warehouses: "Bodegones",
   products: "Productos",
   inventory: "Inventario",

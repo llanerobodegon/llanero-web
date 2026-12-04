@@ -66,10 +66,12 @@ export async function updateSession(request: NextRequest) {
 
     // Only redirect allowed roles from auth to admin
     const path = request.nextUrl.pathname
-    if (role === "seller" && !["/admin/orders", "/admin/settings", "/admin/account"].includes(path)) {
+    if (role === "seller" && !["/admin/orders", "/admin/order-alerts", "/admin/account"].includes(path)) {
       const url = request.nextUrl.clone()
-      url.pathname = "/admin/orders"
-      return NextResponse.redirect(url)
+      url.pathname = path === "/admin/settings" ? "/admin/order-alerts" : "/admin/orders"
+      const redirect = NextResponse.redirect(url)
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+      return redirect
     }
     if (path === "/auth" && role) {
       const url = request.nextUrl.clone()

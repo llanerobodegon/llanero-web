@@ -4,7 +4,7 @@ import { parsePanelRole, type PanelRole } from "@/lib/supabase/panel-role"
 
 import * as React from "react"
 import { useEffect, useState } from "react"
-import { Package, Building2, CreditCard, Users, Truck, UserRound, ShoppingBag, LayoutDashboard, Megaphone, FileBarChart } from "lucide-react"
+import { Bell, Package, Building2, CreditCard, Users, Truck, UserRound, ShoppingBag, LayoutDashboard, Megaphone, FileBarChart } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -100,7 +100,10 @@ const managerHiddenSubItems = ["Categorías", "Subcategorías"]
 
 function getNavItemsForRole(role: PanelRole | null) {
   if (role === "admin") return allNavItems
-  if (role === "seller") return allNavItems.filter((item) => item.url === "/admin/orders")
+  if (role === "seller") return [
+    ...allNavItems.filter((item) => item.url === "/admin/orders"),
+    { title: "Avisos de pedidos", url: "/admin/order-alerts", icon: Bell },
+  ]
   if (role !== "manager") return []
 
   // Manager: filtered access
@@ -163,7 +166,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <NavMain items={navItems} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={user} />
+        <NavUser user={user} role={role} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
