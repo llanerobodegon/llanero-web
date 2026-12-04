@@ -71,8 +71,10 @@ export function TeamContent() {
     isLoading,
     error,
     pagination,
+    filters,
     setPage,
     setPageSize,
+    setFilters,
     createTeamMember,
     updateTeamMember,
     revokeTeamMemberAccess,
@@ -261,40 +263,6 @@ export function TeamContent() {
     [currentUserId]
   )
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-1 flex-col gap-4 px-4 py-[50px] mx-auto w-full max-w-[1200px]">
-        {/* Title Section */}
-        <div className="mb-[25px]">
-          <h1 className="text-2xl font-semibold">Equipo</h1>
-          <p className="text-sm text-muted-foreground">
-            Gestiona los miembros de tu equipo
-          </p>
-        </div>
-
-        {/* Action Section */}
-        <div className="flex items-center gap-3">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Buscar miembro..."
-              value=""
-              readOnly
-              disabled
-              className="pl-9 w-64"
-            />
-          </div>
-          <Button disabled className="ml-auto">
-            <Plus />
-            Agregar miembro
-          </Button>
-        </div>
-
-        <TeamSkeleton />
-      </div>
-    )
-  }
-
   if (error) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center p-4">
@@ -322,30 +290,52 @@ export function TeamContent() {
       </div>
 
       {/* Action Section */}
-      <div className="flex items-center gap-3">
-        <div className="relative max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Buscar miembro..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 w-64"
+            className="pl-9"
           />
         </div>
-        <Button onClick={openCreateDrawer} className="ml-auto">
+        <Select
+          value={filters.roleId?.toString() ?? "all"}
+          onValueChange={(value) => setFilters(value === "all" ? {} : { roleId: Number(value) })}
+          disabled={isLoading || roles.length === 0}
+        >
+          <SelectTrigger aria-label="Filtrar por rol" className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los roles</SelectItem>
+            {roles.map((role) => (
+              <SelectItem key={role.id} value={String(role.id)}>
+                {getRoleLabel(role.name)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button onClick={openCreateDrawer} className="ml-auto" disabled={isLoading}>
           <Plus />
           Agregar miembro
         </Button>
       </div>
 
-      {filteredMembers.length === 0 && searchQuery ? (
+      {isLoading ? (
+        <TeamSkeleton />
+      ) : filteredMembers.length === 0 && (searchQuery || filters.roleId !== undefined) ? (
         <div className="rounded-lg border bg-background p-8 text-center">
           <p className="text-muted-foreground">
             No se encontraron miembros con los filtros aplicados
           </p>
           <Button
             variant="link"
-            onClick={() => setSearchQuery("")}
+            onClick={() => {
+              setSearchQuery("")
+              if (filters.roleId !== undefined) setFilters({})
+            }}
             className="mt-2"
           >
             Limpiar filtros
