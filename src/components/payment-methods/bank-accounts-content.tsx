@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useCallback } from "react"
 import { toast } from "sonner"
 import { Plus, CreditCard, Search, X, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -72,7 +72,7 @@ const BANKS = [
   "Mi Banco",
 ]
 
-export function BankAccountsContent() {
+export function BankAccountsContent({ isAdmin }: { isAdmin: boolean }) {
   const {
     bankAccounts,
     isLoading,
@@ -91,11 +91,10 @@ export function BankAccountsContent() {
 
   // Auto-filter by warehouse from context (managers with 1 warehouse get auto-filtered)
   const hasMultipleWarehouses = warehouses.length > 1
+  const contextWarehouseId = selectedWarehouse?.id ?? null
   useEffect(() => {
-    if (selectedWarehouse && !selectedWarehouseId) {
-      filterByWarehouse(selectedWarehouse.id)
-    }
-  }, [selectedWarehouse])
+    filterByWarehouse(contextWarehouseId)
+  }, [contextWarehouseId, filterByWarehouse])
 
   // Drawer state
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -154,7 +153,7 @@ export function BankAccountsContent() {
     setIsDrawerOpen(true)
   }
 
-  const openEditDrawer = (account: BankAccount) => {
+  const openEditDrawer = useCallback((account: BankAccount) => {
     setEditingAccount(account)
     setScope(account.scope)
     setType(account.type || "zelle")
@@ -166,7 +165,7 @@ export function BankAccountsContent() {
     setPagoMovilPhone(account.pagoMovilPhone || "")
     setIsActive(account.isActive)
     setIsDrawerOpen(true)
-  }
+  }, [])
 
   const handleCloseDrawer = () => {
     setIsDrawerOpen(false)
@@ -237,10 +236,10 @@ export function BankAccountsContent() {
     }
   }
 
-  const handleDeleteClick = (account: BankAccount) => {
+  const handleDeleteClick = useCallback((account: BankAccount) => {
     setAccountToDelete(account)
     setDeleteDialogOpen(true)
-  }
+  }, [])
 
   const handleConfirmDelete = async () => {
     if (!accountToDelete) return
@@ -261,9 +260,9 @@ export function BankAccountsContent() {
     () =>
       getColumns({
         onEdit: openEditDrawer,
-        onDelete: handleDeleteClick,
+        onDelete: isAdmin ? handleDeleteClick : undefined,
       }),
-    []
+    [isAdmin, openEditDrawer, handleDeleteClick]
   )
 
   if (isLoading) {
@@ -287,10 +286,12 @@ export function BankAccountsContent() {
               className="pl-9 w-64"
             />
           </div>
-          <Button disabled className="ml-auto">
-            <Plus />
-            Agregar método
-          </Button>
+          {isAdmin && (
+            <Button disabled className="ml-auto">
+              <Plus />
+              Agregar método
+            </Button>
+          )}
         </div>
 
         <PaymentMethodsSkeleton />
@@ -357,10 +358,12 @@ export function BankAccountsContent() {
           />
         </div>
 
-        <Button onClick={openCreateDrawer} className="ml-auto">
-          <Plus />
-          Agregar método
-        </Button>
+        {isAdmin && (
+          <Button onClick={openCreateDrawer} className="ml-auto">
+            <Plus />
+            Agregar método
+          </Button>
+        )}
       </div>
 
       {filteredAccounts.length === 0 && searchQuery ? (
@@ -382,12 +385,14 @@ export function BankAccountsContent() {
             icon={CreditCard}
             title="No hay métodos de pago"
             description={
-              selectedWarehouseId
-                ? "Agrega métodos de pago para este bodegón"
-                : "Selecciona un bodegón y agrega métodos de pago"
+              !isAdmin
+                ? "Este bodegón aún no tiene métodos de pago configurados"
+                : selectedWarehouseId
+                  ? "Agrega métodos de pago para este bodegón"
+                  : "Selecciona un bodegón y agrega métodos de pago"
             }
             actionLabel="Agregar método"
-            onAction={openCreateDrawer}
+            onAction={isAdmin ? openCreateDrawer : undefined}
           />
         </div>
       ) : (

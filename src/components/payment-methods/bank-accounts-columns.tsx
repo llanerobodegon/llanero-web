@@ -14,7 +14,7 @@ import { BankAccount } from "@/src/services/bank-account.service"
 
 interface ColumnsProps {
   onEdit: (item: BankAccount) => void
-  onDelete: (item: BankAccount) => void
+  onDelete?: (item: BankAccount) => void
 }
 
 export function getColumns({ onEdit, onDelete }: ColumnsProps): ColumnDef<BankAccount>[] {
@@ -113,13 +113,15 @@ export function getColumns({ onEdit, onDelete }: ColumnsProps): ColumnDef<BankAc
                   <Pencil className="h-4 w-4" />
                   Editar
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onClick={() => onDelete(item)}
-                >
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                  Eliminar
-                </DropdownMenuItem>
+                {onDelete && (
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => onDelete(item)}
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                    Eliminar
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
