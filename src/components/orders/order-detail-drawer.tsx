@@ -471,6 +471,9 @@ export function OrderDetailDrawer({
                                   : `Devolver ${item.quantity} cajas vacías al bodegón de origen`}
                               </p>
                             )}
+                            {item.productSku && (
+                              <p className="text-xs text-muted-foreground">SKU: {item.productSku}</p>
+                            )}
                             <p className="text-xs text-muted-foreground">
                               {item.quantity} × {formatCurrency(item.unitPriceUsd, "USD")}
                             </p>

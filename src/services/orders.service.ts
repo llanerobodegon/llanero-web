@@ -14,6 +14,7 @@ export interface OrderItem {
   id: string
   productId: string
   productName: string
+  productSku: string | null
   requiresBoxReturn: boolean
   productImageUrl: string | null
   quantity: number
@@ -223,6 +224,7 @@ function mapRowToOrder(row: any): Order {
       id: string
       product_id: string
       product_name: string
+      product_sku: string | null
       requires_box_return?: boolean
       product_image_url: string | null
       quantity: number
@@ -234,6 +236,7 @@ function mapRowToOrder(row: any): Order {
       id: item.id,
       productId: item.product_id,
       productName: item.product_name,
+      productSku: item.product_sku ?? null,
       requiresBoxReturn: item.requires_box_return ?? false,
       productImageUrl: item.product_image_url,
       quantity: item.quantity,
@@ -359,6 +362,7 @@ class OrdersService {
           id,
           product_id,
           product_name,
+          product_sku,
           requires_box_return,
           product_image_url,
           quantity,
