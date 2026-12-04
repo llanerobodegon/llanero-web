@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react"
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from "react"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { notificationsService, NotificationRow } from "@/src/services/notifications.service"
@@ -19,115 +19,152 @@ interface NotificationsContextType {
 
 const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined)
 
-function playNotificationSound() {
-  try {
-    const audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
-
-    const oscillator = audioContext.createOscillator()
-    const gainNode = audioContext.createGain()
-    oscillator.connect(gainNode)
-    gainNode.connect(audioContext.destination)
-    oscillator.frequency.setValueAtTime(830, audioContext.currentTime)
-    oscillator.type = "sine"
-    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime)
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3)
-    oscillator.start(audioContext.currentTime)
-    oscillator.stop(audioContext.currentTime + 0.3)
-
-    setTimeout(() => {
-      const osc2 = audioContext.createOscillator()
-      const gain2 = audioContext.createGain()
-      osc2.connect(gain2)
-      gain2.connect(audioContext.destination)
-      osc2.frequency.setValueAtTime(1046, audioContext.currentTime)
-      osc2.type = "sine"
-      gain2.gain.setValueAtTime(0.3, audioContext.currentTime)
-      gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4)
-      osc2.start(audioContext.currentTime)
-      osc2.stop(audioContext.currentTime + 0.4)
-    }, 150)
-  } catch (err) {
-    console.log("Could not play notification sound:", err)
+function playNotificationSound(audio: AudioContext) {
+  for (const [frequency, delay, duration] of [[830, 0, 0.3], [1046, 0.15, 0.4]]) {
+    const start = audio.currentTime + delay
+    const oscillator = audio.createOscillator()
+    const gain = audio.createGain()
+    oscillator.connect(gain)
+    gain.connect(audio.destination)
+    oscillator.frequency.setValueAtTime(frequency, start)
+    gain.gain.setValueAtTime(0.3, start)
+    gain.gain.exponentialRampToValueAtTime(0.01, start + duration)
+    oscillator.start(start)
+    oscillator.stop(start + duration)
   }
 }
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationRow[]>([])
+  const refreshRef = useRef<() => void>(() => {})
+  const pendingReads = useRef(new Set<string>())
 
-  const fetchNotifications = useCallback(async () => {
-    try {
-      const data = await notificationsService.getAll()
-      setNotifications(data)
-    } catch (err) {
-      console.error("Error fetching notifications:", err)
-    }
-  }, [])
-
-  // Initial fetch
-  useEffect(() => {
-    fetchNotifications()
-  }, [fetchNotifications])
-
-  // Realtime: subscribe to new notifications inserted by DB triggers
   useEffect(() => {
     const supabase = createClient()
+    let audio: AudioContext | undefined
+    let soundPending = false
+    let disposed = false
+    let syncing = false
+    let syncAgain = false
+    let loaded = false
+    const seen = new Set<string>()
 
-    const channel = supabase
-      .channel("notifications-realtime")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications" },
-        (payload) => {
-          const newNotif = payload.new as NotificationRow
-          // Solo los pedidos nuevos se avisan: suenan, muestran el aviso y quedan pendientes
-          // en la campana. Los cambios de estado (que casi siempre hace el propio equipo desde
-          // aquí) no generan aviso.
-          if (newNotif.type !== "order_created") return
+    function sound() {
+      if (audio?.state !== "running") {
+        soundPending = true
+        return
+      }
+      soundPending = false
+      try {
+        playNotificationSound(audio)
+      } catch (error) {
+        console.error("Could not play notification sound:", error)
+      }
+    }
 
-          setNotifications((prev) =>
-            prev.some((n) => n.id === newNotif.id) ? prev : [{ ...newNotif, read: false }, ...prev]
-          )
-          playNotificationSound()
-          toast.info(newNotif.title, {
-            description: newNotif.description ?? undefined,
-            duration: 8000,
-          })
+    async function unlockSound() {
+      const Audio = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+      if (!Audio) return
+      try {
+        audio ??= new Audio()
+        if (audio.state !== "running") await audio.resume()
+        if (!disposed && soundPending) sound()
+      } catch (error) {
+        console.error("Could not enable notification sound:", error)
+      }
+    }
+
+    async function refresh() {
+      if (disposed) return
+      if (syncing) {
+        syncAgain = true
+        return
+      }
+      syncing = true
+      try {
+        const data = await notificationsService.getAll()
+        if (disposed) return
+        const fresh = loaded ? data.filter((notice) => !notice.read && !seen.has(notice.id)) : []
+        data.forEach((notice) => seen.add(notice.id))
+        loaded = true
+        setNotifications(data.map((notice) =>
+          pendingReads.current.has(notice.id) ? { ...notice, read: true } : notice
+        ))
+        if (fresh.length) sound()
+        fresh.forEach((notice) => toast.info(notice.title, {
+          description: notice.description ?? undefined,
+          duration: 8000,
+        }))
+      } catch (error) {
+        console.error("Error fetching notifications:", error)
+      } finally {
+        syncing = false
+        if (syncAgain && !disposed) {
+          syncAgain = false
+          void refresh()
         }
-      )
-      .subscribe()
+      }
+    }
+
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") void refresh()
+    }
+    refreshRef.current = refresh
+    void refresh()
+
+    const channel = supabase.channel("notifications-realtime").on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "notifications", filter: "type=eq.order_created" },
+      refresh
+    )
+    // Resolve the browser's current session before joining the channel.
+    void supabase.realtime.setAuth().then(() => {
+      if (!disposed) channel.subscribe((status) => {
+        if (status === "SUBSCRIBED") void refresh()
+      })
+    }).catch((error) => console.error("Notification connection unavailable:", error))
+
+    const interval = window.setInterval(refreshVisible, 15000)
+    document.addEventListener("visibilitychange", refreshVisible)
+    window.addEventListener("focus", refreshVisible)
+    window.addEventListener("online", refreshVisible)
+    window.addEventListener("pointerup", unlockSound)
+    window.addEventListener("keydown", unlockSound)
 
     return () => {
-      supabase.removeChannel(channel)
+      disposed = true
+      window.clearInterval(interval)
+      document.removeEventListener("visibilitychange", refreshVisible)
+      window.removeEventListener("focus", refreshVisible)
+      window.removeEventListener("online", refreshVisible)
+      window.removeEventListener("pointerup", unlockSound)
+      window.removeEventListener("keydown", unlockSound)
+      if (audio) void audio.close().catch(() => {})
+      void supabase.removeChannel(channel)
     }
   }, [])
 
-  // Si no se pudo guardar, se vuelve a cargar la lista real en vez de dejarla desfasada.
-  const markAsRead = useCallback(
-    async (id: string) => {
-      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
-      try {
-        await notificationsService.markAsRead(id)
-      } catch (err) {
-        console.error("Error marking notification as read:", err)
-        fetchNotifications()
-      }
-    },
-    [fetchNotifications]
-  )
-
-  const clearAll = useCallback(async () => {
-    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id)
-    if (unreadIds.length === 0) return
-
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+  const markIdsAsRead = useCallback(async (ids: string[]) => {
+    if (!ids.length) return
+    const selected = new Set(ids)
+    ids.forEach((id) => pendingReads.current.add(id))
+    setNotifications((prev) => prev.map((notice) => selected.has(notice.id) ? { ...notice, read: true } : notice))
     try {
-      await notificationsService.markAllAsRead(unreadIds)
-    } catch (err) {
-      console.error("Error clearing notifications:", err)
-      toast.error("No se pudieron limpiar las notificaciones")
-      fetchNotifications()
+      await notificationsService.markAllAsRead(ids)
+    } catch (error) {
+      console.error("Error marking notifications as read:", error)
+      toast.error("No se pudieron actualizar las notificaciones")
+    } finally {
+      ids.forEach((id) => pendingReads.current.delete(id))
+      refreshRef.current()
     }
-  }, [notifications, fetchNotifications])
+  }, [])
+
+  const markAsRead = useCallback((id: string) => markIdsAsRead([id]), [markIdsAsRead])
+  const clearAll = useCallback(
+    () => markIdsAsRead(notifications.filter((notice) => !notice.read).map((notice) => notice.id)),
+    [markIdsAsRead, notifications]
+  )
 
   // Solo las pendientes: una notificación vista o limpiada sale de la lista.
   const pending = notifications.filter((n) => !n.read)
