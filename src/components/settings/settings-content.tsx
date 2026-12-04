@@ -166,7 +166,7 @@ export function SettingsContent({ isAdmin }: { isAdmin: boolean }) {
                 <>
                   <TabsTrigger value="factura">
                     <FileText className="h-4 w-4 mr-2" />
-                    Factura
+                    Mensaje a la factura
                   </TabsTrigger>
                   <TabsTrigger value="app-version">Versión de la app</TabsTrigger>
                 </>
