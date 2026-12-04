@@ -43,7 +43,7 @@ interface UseOrdersViewModelReturn {
   onNewOrder: (callback: (orderNumber: string) => void) => void
 }
 
-export function useOrdersViewModel(): UseOrdersViewModelReturn {
+export function useOrdersViewModel(seller = false): UseOrdersViewModelReturn {
   const { selectedWarehouse, isLoading: isWarehouseLoading } = useWarehouseContext()
   const [orders, setOrders] = useState<OrderListItem[]>([])
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
@@ -105,8 +105,8 @@ export function useOrdersViewModel(): UseOrdersViewModelReturn {
   }, [fetchOrders, isWarehouseLoading])
 
   useEffect(() => {
-    fetchDeliveryMembers()
-  }, [fetchDeliveryMembers])
+    if (!seller) fetchDeliveryMembers()
+  }, [fetchDeliveryMembers, seller])
 
   const registerNewOrderCallback = useCallback((callback: (orderNumber: string) => void) => {
     newOrderCallbackRef.current = callback
@@ -115,7 +115,7 @@ export function useOrdersViewModel(): UseOrdersViewModelReturn {
   const selectOrder = useCallback(async (id: string) => {
     try {
       setIsLoadingOrder(true)
-      const order = await ordersService.getById(id)
+      const order = await ordersService.getById(id, seller)
       setSelectedOrder(order)
     } catch (err) {
       console.error("Error fetching order:", err)
@@ -123,7 +123,7 @@ export function useOrdersViewModel(): UseOrdersViewModelReturn {
     } finally {
       setIsLoadingOrder(false)
     }
-  }, [])
+  }, [seller])
 
   // Realtime subscription
   useEffect(() => {
@@ -200,12 +200,12 @@ export function useOrdersViewModel(): UseOrdersViewModelReturn {
 
   const updateOrder = useCallback(
     async (id: string, data: UpdateOrderData): Promise<Order> => {
-      const order = await ordersService.update(id, data)
+      const order = await ordersService.update(id, data, seller)
       setSelectedOrder(order)
       await fetchOrders()
       return order
     },
-    [fetchOrders]
+    [fetchOrders, seller]
   )
 
   const deleteOrder = useCallback(

@@ -72,6 +72,7 @@ export interface Order {
   warehouse: OrderWarehouse
   address: OrderAddress | null
   deliveryPerson: OrderDeliveryPerson | null
+  assignableDeliveryMembers?: { id: string; name: string }[]
   deliveryType: DeliveryType
   deliveryCode: string
   status: OrderStatus
@@ -327,7 +328,7 @@ class OrdersService {
     }
   }
 
-  async getById(id: string): Promise<Order | null> {
+  async getById(id: string, seller = false): Promise<Order | null> {
     // First get the order with basic relations
     const { data: orderData, error: orderError } = await supabase
       .from("orders")
@@ -385,7 +386,7 @@ class OrdersService {
 
     // Get delivery person data if assigned
     let deliveryPersonData = null
-    if (orderData.delivery_person_id) {
+    if (!seller && orderData.delivery_person_id) {
       const { data } = await supabase
         .from("users")
         .select("id, first_name, last_name")
@@ -401,10 +402,31 @@ class OrdersService {
       delivery_person: deliveryPersonData,
     }
 
-    return mapRowToOrder(combinedData)
+    const order = mapRowToOrder(combinedData)
+    if (seller && order.deliveryType === "delivery") {
+      const { data: members, error } = await supabase.rpc("seller_order_delivery_options", { p_order_id: id })
+      if (error) console.error("Error loading delivery options for the seller:", error.code)
+      const options = (members ?? []) as { id: string; first_name: string; last_name: string; is_current: boolean }[]
+      const current = options.find((member) => member.is_current)
+      order.assignableDeliveryMembers = error ? undefined : options.map((member) => ({
+        id: member.id,
+        name: `${member.first_name} ${member.last_name}`.trim(),
+      }))
+      if (orderData.delivery_person_id) {
+        order.deliveryPerson = {
+          id: orderData.delivery_person_id,
+          firstName: current?.first_name ?? "Repartidor asignado",
+          lastName: current?.last_name ?? "",
+        }
+        if (!current) {
+          order.assignableDeliveryMembers?.push({ id: orderData.delivery_person_id, name: "Repartidor asignado" })
+        }
+      }
+    }
+    return order
   }
 
-  async update(id: string, data: UpdateOrderData): Promise<Order> {
+  async update(id: string, data: UpdateOrderData, seller = false): Promise<Order> {
     const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     }
@@ -459,10 +481,10 @@ class OrdersService {
 
     if (error) {
       console.error("Error updating order:", error.message, error.code, error.details, error.hint)
-      throw new Error(`Failed to update order: ${error.message}`)
+      throw new Error(seller ? error.message : `Failed to update order: ${error.message}`)
     }
 
-    const order = await this.getById(id)
+    const order = await this.getById(id, seller)
     if (!order) throw new Error("Failed to retrieve updated order")
     return order
   }

@@ -63,7 +63,7 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
     updateOrder,
     deleteOrder,
     onNewOrder,
-  } = useOrdersViewModel()
+  } = useOrdersViewModel(seller)
 
   // Register callback for new orders (realtime) - toast is handled globally by NotificationsContext
   useEffect(() => {
@@ -377,7 +377,7 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
         order={selectedOrder}
         isOpen={isDrawerOpen}
         isLoading={isLoadingOrder}
-        deliveryMembers={deliveryMembers}
+        deliveryMembers={seller ? selectedOrder?.assignableDeliveryMembers ?? [] : deliveryMembers}
         onClose={handleCloseDrawer}
         onUpdate={updateOrder}
         onDelete={deleteOrder}

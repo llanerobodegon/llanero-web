@@ -187,7 +187,7 @@ export function OrderDetailDrawer({
       if (paymentStatus && paymentStatus !== order.paymentStatus) {
         updateData.paymentStatus = paymentStatus
       }
-      if (!seller && deliveryPersonId !== (order.deliveryPerson?.id || "")) {
+      if (order.deliveryType === "delivery" && deliveryPersonId !== (order.deliveryPerson?.id || "")) {
         updateData.deliveryPersonId = deliveryPersonId || null
       }
       if (!seller && adminNotes !== (order.adminNotes || "")) {
@@ -615,13 +615,13 @@ export function OrderDetailDrawer({
                   </div>
 
                   {/* Delivery Person */}
-                  {!seller && order.deliveryType === "delivery" && (
+                  {order.deliveryType === "delivery" && (
                     <div className="space-y-2">
                       <Label>Repartidor Asignado</Label>
                       <Select
                         value={deliveryPersonId || "none"}
                         onValueChange={(value) => setDeliveryPersonId(value === "none" ? "" : value)}
-                        disabled={isSaving}
+                        disabled={isSaving || (seller && !order.assignableDeliveryMembers)}
                       >
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder="Seleccionar repartidor" />
@@ -635,6 +635,11 @@ export function OrderDetailDrawer({
                           ))}
                         </SelectContent>
                       </Select>
+                      {seller && !order.assignableDeliveryMembers ? (
+                        <p className="text-xs text-muted-foreground">No se pudieron cargar los repartidores.</p>
+                      ) : seller && !deliveryMembers.some((member) => member.id !== order.deliveryPerson?.id) && (
+                        <p className="text-xs text-muted-foreground">No hay otros repartidores disponibles para este bodegón.</p>
+                      )}
                     </div>
                   )}
 
