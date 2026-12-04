@@ -1,6 +1,7 @@
 "use client"
 
-import { ChevronsUpDown, Store, LayoutGrid } from "lucide-react"
+import { Check, ChevronsUpDown, Store, LayoutGrid } from "lucide-react"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import {
   DropdownMenu,
@@ -42,6 +43,53 @@ export function TeamSwitcher() {
     )
   }
 
+  const currentWarehouse = (
+    <>
+      <div className="bg-sidebar-primary text-sidebar-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
+        {selectedWarehouse ? <Store className="size-4" /> : <LayoutGrid className="size-4" />}
+      </div>
+      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+        <span className="truncate font-medium">{selectedWarehouse?.name || "Todos los bodegones"}</span>
+        <span className="truncate text-xs">{selectedWarehouse ? "Bodegón" : "Vista global"}</span>
+      </div>
+      <ChevronsUpDown className="ml-auto" />
+    </>
+  )
+  const choices = [
+    ...(warehouses.length > 1 ? [{ warehouse: null, label: "Todos los bodegones" }] : []),
+    ...warehouses.map((warehouse) => ({ warehouse, label: warehouse.name })),
+  ]
+
+  if (isMobile) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <Collapsible>
+            <CollapsibleTrigger asChild>
+              <SidebarMenuButton size="lg" aria-label={`Seleccionar bodegón. ${selectedWarehouse?.name ?? "Vista global"}`}>
+                {currentWarehouse}
+              </SidebarMenuButton>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-1 max-h-[min(38dvh,18rem)] overflow-y-auto overscroll-contain">
+              {choices.map(({ warehouse, label }) => {
+                const selected = (warehouse?.id ?? null) === (selectedWarehouse?.id ?? null)
+                return (
+                  <SidebarMenuButton key={warehouse?.id ?? "all"} type="button" isActive={selected}
+                    aria-pressed={selected} className="min-h-11" onClick={() => selectWarehouse(warehouse)}>
+                    {warehouse ? <Store /> : <LayoutGrid />}
+                    <span>{label}</span>
+                    {selected && <Check className="ml-auto" aria-hidden />}
+                  </SidebarMenuButton>
+                )
+              })}
+              {choices.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">Sin bodegones asignados</p>}
+            </CollapsibleContent>
+          </Collapsible>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
+  }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -51,28 +99,13 @@ export function TeamSwitcher() {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground cursor-pointer"
             >
-              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                {selectedWarehouse ? (
-                  <Store className="size-4" />
-                ) : (
-                  <LayoutGrid className="size-4" />
-                )}
-              </div>
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">
-                  {selectedWarehouse?.name || "Todos los bodegones"}
-                </span>
-                <span className="truncate text-xs">
-                  {selectedWarehouse ? "Bodegón" : "Vista global"}
-                </span>
-              </div>
-              <ChevronsUpDown className="ml-auto" />
+              {currentWarehouse}
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
             align="start"
-            side={isMobile ? "bottom" : "right"}
+            side="right"
             sideOffset={4}
           >
             {warehouses.length > 1 && (
