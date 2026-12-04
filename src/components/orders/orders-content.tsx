@@ -1,7 +1,9 @@
 "use client"
 
 import { useMemo, useState, useEffect, useCallback } from "react"
+import Link from "next/link"
 import {
+  Bell,
   ShoppingBag,
   Search,
   Filter,
@@ -193,16 +195,26 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
   return (
     <div className="flex flex-1 flex-col gap-4 px-4 py-[50px] mx-auto w-full max-w-[1200px]">
       {/* Title Section */}
-      <div className="mb-[25px]">
-        <h1 className="text-2xl font-semibold">
-          Pedidos{" "}
-          <span className="text-muted-foreground font-normal">
-            ({pagination.totalCount})
-          </span>
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Gestiona los pedidos de tus bodegones
-        </p>
+      <div className="mb-[25px] flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">
+            Pedidos{" "}
+            <span className="text-muted-foreground font-normal">
+              ({pagination.totalCount})
+            </span>
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Gestiona los pedidos de tus bodegones
+          </p>
+        </div>
+        {seller && (
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/order-alerts">
+              <Bell className="h-4 w-4" />
+              Avisos de pedidos
+            </Link>
+          </Button>
+        )}
       </div>
 
       {/* Status Cards */}
