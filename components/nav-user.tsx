@@ -37,11 +37,15 @@ export function NavUser({
   }
   role: PanelRole | null
 }) {
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const router = useRouter()
+  const closeMobileMenu = () => {
+    if (isMobile) setOpenMobile(false)
+  }
 
   const handleLogout = async () => {
     await authService.logout()
+    closeMobileMenu()
     router.push("/auth")
     router.refresh()
   }
@@ -85,14 +89,14 @@ export function NavUser({
             <DropdownMenuSeparator />
             {(role === "admin" || role === "manager") && (
               <DropdownMenuItem asChild className="cursor-pointer">
-                <Link href="/admin/settings">
+                <Link href="/admin/settings" onNavigate={closeMobileMenu}>
                   <Store />
                   Configuración de tienda
                 </Link>
               </DropdownMenuItem>
             )}
             <DropdownMenuItem asChild className="cursor-pointer">
-              <Link href="/admin/account">
+              <Link href="/admin/account" onNavigate={closeMobileMenu}>
                 <Settings />
                 Configuración de cuenta
               </Link>

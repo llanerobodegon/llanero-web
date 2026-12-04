@@ -19,8 +19,12 @@ import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export function TeamSwitcher() {
-  const { isMobile } = useSidebar()
+  const { isMobile, setOpenMobile } = useSidebar()
   const { warehouses, selectedWarehouse, setSelectedWarehouse, isLoading } = useWarehouseContext()
+  const selectWarehouse = (warehouse: typeof selectedWarehouse) => {
+    setSelectedWarehouse(warehouse)
+    if (isMobile) setOpenMobile(false)
+  }
 
   if (isLoading) {
     return (
@@ -73,7 +77,7 @@ export function TeamSwitcher() {
           >
             {warehouses.length > 1 && (
               <DropdownMenuItem
-                onClick={() => setSelectedWarehouse(null)}
+                onSelect={() => selectWarehouse(null)}
                 className="gap-2 p-2 cursor-pointer"
               >
                 <div className="flex size-6 items-center justify-center rounded-md border">
@@ -88,7 +92,7 @@ export function TeamSwitcher() {
             {warehouses.map((warehouse) => (
               <DropdownMenuItem
                 key={warehouse.id}
-                onClick={() => setSelectedWarehouse(warehouse)}
+                onSelect={() => selectWarehouse(warehouse)}
                 className="gap-2 p-2 cursor-pointer"
               >
                 <div className="flex size-6 items-center justify-center rounded-md border">
