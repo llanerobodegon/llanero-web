@@ -249,9 +249,9 @@ export function SettingsContent({ canManageSchedule }: { canManageSchedule: bool
                         <Switch
                           id={`warehouse-open-${warehouse.id}`}
                           aria-label={`Apertura de ${warehouse.name}`}
-                          checked={settings.storeOpen && warehouse.isOpen}
+                          checked={warehouse.isActive && settings.storeOpen && warehouse.isOpen}
                           onCheckedChange={(checked) => handleWarehouseOpenChange(warehouse.id, checked)}
-                          disabled={!settings.storeOpen || isSaving || togglingWarehouseId !== null}
+                          disabled={!warehouse.isActive || !settings.storeOpen || isSaving || togglingWarehouseId !== null}
                         />
                         <Button type="button" size="sm" variant="outline"
                           aria-label={`${warehouse.isActive ? "Ocultar" : "Mostrar"} ${warehouse.name} en la app`}
