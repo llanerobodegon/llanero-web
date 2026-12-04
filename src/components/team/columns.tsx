@@ -48,10 +48,12 @@ export function getColumns({ onEdit, onRevoke, currentUserId }: ColumnsProps): C
     },
     {
       accessorKey: "email",
-      header: "Correo",
+      header: "Contacto",
       cell: ({ row }) => {
         return (
-          <span className="text-muted-foreground">{row.original.email}</span>
+          <span className="text-muted-foreground">
+            {row.original.email || [row.original.phoneCode, row.original.phone].filter(Boolean).join(" ")}
+          </span>
         )
       },
     },

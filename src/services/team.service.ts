@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client"
 import { PaginationParams, PaginatedResponse } from "@/src/types/pagination"
+import { isInternalSellerEmail, normalizeSellerPhone } from "@/lib/supabase/seller-login"
 
 const supabase = createClient()
 
@@ -51,7 +52,7 @@ function mapRowToTeamMember(row: any): TeamMember {
     id: row.id,
     firstName: row.first_name,
     lastName: row.last_name,
-    email: row.email,
+    email: isInternalSellerEmail(row.email) ? "" : row.email,
     phoneCode: row.phone_code,
     phone: row.phone,
     roleId: row.role_id,
@@ -264,6 +265,14 @@ class TeamService {
     if (data.roleId !== undefined) updateData.role_id = data.roleId
     if (data.isActive !== undefined) updateData.is_active = data.isActive
 
+    if (data.roleId !== undefined && data.phoneCode !== undefined && data.phone !== undefined) {
+      const { data: role, error } = await supabase.from("roles").select("name").eq("id", data.roleId).single()
+      if (error) throw error
+      const loginPhone = role.name === "seller" ? normalizeSellerPhone(`${data.phoneCode ?? ""}${data.phone ?? ""}`) : null
+      if (role.name === "seller" && !loginPhone) throw new Error("Ingresa un teléfono venezolano válido")
+      updateData.seller_login_phone = loginPhone
+    }
+
     if (Object.keys(updateData).length > 0) {
       const { error } = await supabase
         .from("users")
@@ -271,6 +280,9 @@ class TeamService {
         .eq("id", id)
 
       if (error) {
+        if (error.code === "23505" && error.message.includes("users_seller_login_phone_key")) {
+          throw new Error("El teléfono ya está registrado en Equipo")
+        }
         console.error("Error updating team member:", error)
         throw new Error("Failed to update team member")
       }
@@ -299,6 +311,18 @@ class TeamService {
           console.error("Error assigning warehouses:", warehouseError)
           throw new Error("Failed to assign warehouses")
         }
+      }
+    }
+
+    if (data.password) {
+      const response = await fetch("/api/team", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, password: data.password }),
+      })
+      if (!response.ok) {
+        const result = await response.json()
+        throw new Error(result.error ?? "No se pudo cambiar la contraseña")
       }
     }
 

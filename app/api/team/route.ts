@@ -2,6 +2,9 @@ import { createClient } from "@supabase/supabase-js"
 import { NextRequest, NextResponse } from "next/server"
 import { getActiveStaff } from "@/lib/supabase/admin-access"
 import { parsePanelRole } from "@/lib/supabase/panel-role"
+import { internalSellerEmail, isInternalSellerEmail, normalizeSellerPhone } from "@/lib/supabase/seller-login"
+import { randomUUID } from "node:crypto"
+import { parseAdminOrderId } from "@/src/lib/admin-order-link"
 
 function getSupabaseAdmin() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -85,6 +88,34 @@ export async function DELETE(request: NextRequest) {
   }
 }
 
+export async function PATCH(request: NextRequest) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) {
+    return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
+  }
+  const staff = await getActiveStaff()
+  if (!staff?.isAdmin) return NextResponse.json({ error: "Acceso denegado" }, { status: 403 })
+  const body = await request.json().catch(() => null)
+  const id = parseAdminOrderId(body?.id)
+  if (!id || typeof body?.password !== "string" || body.password.length < 8 || body.password.length > 256) {
+    return NextResponse.json({ error: "Ingresa una contraseña de al menos 8 caracteres" }, { status: 400 })
+  }
+  const admin = getSupabaseAdmin()
+  const { data: seller } = await admin.from("users").select("id, roles!inner(name)")
+    .eq("id", id).eq("roles.name", "seller").maybeSingle()
+  if (!seller) return NextResponse.json({ error: "Vendedora no encontrada" }, { status: 404 })
+  const { error } = await admin.auth.admin.updateUserById(id, { password: body.password })
+  if (error) {
+    console.error("Could not reset seller password", error.code)
+    return NextResponse.json({ error: "No se pudo cambiar la contraseña" }, { status: 500 })
+  }
+  const { error: sessionError } = await admin.rpc("close_seller_sessions", { p_user_id: id })
+  if (sessionError) {
+    console.error("Could not close seller sessions after password reset", sessionError.code)
+    return NextResponse.json({ error: "Se cambió la contraseña, pero no se pudieron cerrar las sesiones" }, { status: 500 })
+  }
+  return NextResponse.json({ success: true })
+}
+
 export async function POST(request: NextRequest) {
   try {
     const staff = await getActiveStaff()
@@ -105,7 +136,7 @@ export async function POST(request: NextRequest) {
     } = body
 
     // Validate required fields
-    if (!firstName || !lastName || !email || !roleId || !password) {
+    if (!firstName || !lastName || !roleId || typeof password !== "string" || password.length < 8) {
       return NextResponse.json(
         { error: "Faltan campos requeridos" },
         { status: 400 }
@@ -123,7 +154,15 @@ export async function POST(request: NextRequest) {
     if (!roleName) {
       return NextResponse.json({ error: "Rol de equipo no válido" }, { status: 400 })
     }
+    const contactEmail = typeof email === "string" ? email.trim() : ""
+    if ((!contactEmail && roleName !== "seller") || isInternalSellerEmail(contactEmail)) {
+      return NextResponse.json({ error: "Ingresa un correo válido para esta cuenta" }, { status: 400 })
+    }
+    const sellerPhone = roleName === "seller" ? normalizeSellerPhone(`${phoneCode ?? ""}${phone ?? ""}`) : null
     if (roleName === "seller") {
+      if (!sellerPhone) {
+        return NextResponse.json({ error: "Ingresa un teléfono venezolano válido" }, { status: 400 })
+      }
       if (!Array.isArray(warehouseIds) || warehouseIds.length === 0) {
         return NextResponse.json({ error: "Selecciona al menos un bodegón para la vendedora" }, { status: 400 })
       }
@@ -131,15 +170,19 @@ export async function POST(request: NextRequest) {
       if (error || warehouses.length !== new Set(warehouseIds).size || warehouseIds.length !== warehouses.length) {
         return NextResponse.json({ error: "Revisa los bodegones seleccionados" }, { status: 400 })
       }
+      const { count, error: phoneError } = await supabaseAdmin.from("users").select("id", { count: "exact", head: true })
+        .eq("seller_login_phone", sellerPhone)
+      if (phoneError) return NextResponse.json({ error: "No se pudo verificar el teléfono" }, { status: 503 })
+      if (count) return NextResponse.json({ error: "El teléfono ya está registrado en Equipo" }, { status: 409 })
     }
 
-    // Create user with password and auto-confirm email
-    console.log("Creating user with email:", email)
+    const loginEmail = contactEmail || internalSellerEmail(randomUUID())
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-      email,
+      email: loginEmail,
       password,
       email_confirm: true,
       user_metadata: {
+        name: `${firstName} ${lastName}`,
         first_name: firstName,
         last_name: lastName,
         role: roleName,
@@ -164,6 +207,11 @@ export async function POST(request: NextRequest) {
     console.log("User created successfully:", authData.user.id)
 
     const userId = authData.user.id
+    async function rollbackSeller() {
+      if (roleName !== "seller") return
+      const { error } = await supabaseAdmin.auth.admin.deleteUser(userId)
+      if (error) console.error("Could not roll back seller creation", error.message)
+    }
 
     // Check if user was created by trigger, if not insert manually
     const { data: existingUser } = await supabaseAdmin
@@ -181,12 +229,17 @@ export async function POST(request: NextRequest) {
           last_name: lastName,
           phone_code: phoneCode || null,
           phone: phone || null,
+          seller_login_phone: sellerPhone,
           role_id: roleId,
           is_active: isActive ?? true,
         })
         .eq("id", userId)
 
       if (updateError) {
+        await rollbackSeller()
+        if (updateError.code === "23505" && sellerPhone) {
+          return NextResponse.json({ error: "El teléfono ya está registrado en Equipo" }, { status: 409 })
+        }
         console.error("Error updating user:", updateError)
         return NextResponse.json(
           { error: "Error al actualizar el usuario" },
@@ -201,14 +254,19 @@ export async function POST(request: NextRequest) {
           id: userId,
           first_name: firstName,
           last_name: lastName,
-          email: email,
+          email: loginEmail,
           phone_code: phoneCode || null,
           phone: phone || null,
+          seller_login_phone: sellerPhone,
           role_id: roleId,
           is_active: isActive ?? true,
         })
 
       if (insertError) {
+        await rollbackSeller()
+        if (insertError.code === "23505" && sellerPhone) {
+          return NextResponse.json({ error: "El teléfono ya está registrado en Equipo" }, { status: 409 })
+        }
         console.error("Error inserting user:", insertError)
         return NextResponse.json(
           { error: "Error al crear el perfil del usuario" },
@@ -231,8 +289,9 @@ export async function POST(request: NextRequest) {
       if (warehouseError) {
         console.error("Error assigning warehouses:", warehouseError)
         if (roleName === "seller") {
+          await rollbackSeller()
           return NextResponse.json(
-            { error: "La cuenta se creó sin bodegones. Asígnalos desde Equipo → Editar." },
+            { error: "No se pudieron asignar los bodegones. Intenta crear la cuenta de nuevo." },
             { status: 500 }
           )
         }

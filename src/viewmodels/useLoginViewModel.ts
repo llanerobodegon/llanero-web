@@ -20,7 +20,22 @@ export function useLoginViewModel() {
     setError(null);
 
     try {
-      await authService.login(credentials);
+      const orderId = parseAdminOrderId(new URLSearchParams(window.location.search).get("pedido"));
+      const identifier = credentials.email.trim();
+      if (!identifier.includes("@")) {
+        const response = await fetch("/api/auth/phone", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: identifier, password: credentials.password }),
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error ?? "No se pudo iniciar sesión");
+        }
+        window.location.replace(orderId ? `/admin/orders?pedido=${orderId}` : "/admin/orders");
+        return;
+      }
+      await authService.login({ ...credentials, email: identifier });
       const { data } = await supabase.rpc("admin_panel_role");
       const role = parsePanelRole(data);
       if (!role) {
@@ -29,7 +44,6 @@ export function useLoginViewModel() {
         return;
       }
 
-      const orderId = parseAdminOrderId(new URLSearchParams(window.location.search).get("pedido"));
       router.push(orderId ? `/admin/orders?pedido=${orderId}` : role === "seller" ? "/admin/orders" : "/admin");
       router.refresh();
     } catch (err) {

@@ -389,7 +389,7 @@ export function LoginForm({
         <CardHeader className="text-center">
           <CardTitle className="text-xl">Bienvenido a Llanero Admin</CardTitle>
           <CardDescription>
-            Ingresa con tu correo y contraseña
+            Ingresa con tu correo o teléfono y contraseña
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -402,11 +402,13 @@ export function LoginForm({
                 </div>
               )}
               <Field>
-                <FieldLabel htmlFor="email">Correo electrónico</FieldLabel>
+                <FieldLabel htmlFor="email">Correo electrónico o teléfono</FieldLabel>
                 <Input
                   id="email"
-                  type="email"
-                  placeholder="correo@ejemplo.com"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  placeholder="Correo o 0414 123 4567"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -416,8 +418,11 @@ export function LoginForm({
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">Contraseña</FieldLabel>
-                  {RecoveryDialog}
+                  {(!email || email.includes("@")) && RecoveryDialog}
                 </div>
+                {email && /^\s*[+0-9]/.test(email) && !email.includes("@") && (
+                  <p className="text-xs text-muted-foreground">Si olvidaste tu contraseña, contacta al administrador de Llanero.</p>
+                )}
                 <div className="relative">
                   <Input
                     id="password"

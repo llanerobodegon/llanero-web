@@ -59,6 +59,7 @@ import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { getRoleLabel, getFullName } from "@/src/services/team.service"
 import { cn } from "@/lib/utils"
+import { normalizeSellerPhone } from "@/lib/supabase/seller-login"
 
 // Phone codes for Venezuela
 const PHONE_CODES = ["0412", "0414", "0416", "0422", "0424", "0426"]
@@ -126,7 +127,8 @@ export function TeamContent() {
       const fullName = getFullName(member).toLowerCase()
       return (
         fullName.includes(query) ||
-        member.email.toLowerCase().includes(query)
+        member.email.toLowerCase().includes(query) ||
+        `${member.phoneCode ?? ""}${member.phone ?? ""}`.includes(query.replace(/\s/g, ""))
       )
     })
   }, [teamMembers, searchQuery])
@@ -158,6 +160,7 @@ export function TeamContent() {
     setFirstName(member.firstName)
     setLastName(member.lastName)
     setEmail(member.email)
+    setPassword("")
     setPhoneCode(member.phoneCode || "0414")
     setPhone(member.phone || "")
     setIsActive(member.isActive)
@@ -188,13 +191,12 @@ export function TeamContent() {
     setSelectedWarehouses([])
   }
 
-  // Form validation
-  const isFormValid = useMemo(() => {
-    if (roles.find((role) => role.id === roleId)?.name === "seller" && selectedWarehouses.length === 0) return false
-    const baseValid = roleId && firstName.trim() && lastName.trim() && email.trim()
-    if (editingMember) return baseValid
-    return baseValid && password.length >= 8
-  }, [roleId, firstName, lastName, email, password, editingMember, roles, selectedWarehouses])
+  const isSeller = roles.find((role) => role.id === roleId)?.name === "seller"
+  const hasLogin = isSeller
+    ? selectedWarehouses.length > 0 && Boolean(normalizeSellerPhone(`${phoneCode}${phone}`))
+    : Boolean(email.trim())
+  const isFormValid = roleId && firstName.trim() && lastName.trim() && hasLogin
+    && (password.length >= 8 || (editingMember && password.length === 0))
 
   const handleSubmit = async () => {
     if (!isFormValid || !roleId) return
@@ -205,7 +207,7 @@ export function TeamContent() {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: email.trim(),
-        ...(!editingMember && { password }),
+        ...((!editingMember || (isSeller && password)) && { password }),
         phoneCode: phone ? phoneCode : null,
         phone: phone || null,
         roleId,
@@ -534,12 +536,13 @@ export function TeamContent() {
               {/* Email */}
               <div className="space-y-2">
                 <Label>
-                  Correo electrónico <span className="text-destructive">*</span>
+                  Correo electrónico {isSeller ? "(opcional)" : <span className="text-destructive">*</span>}
                 </Label>
                 <Input
                   type="email"
                   placeholder="correo@ejemplo.com"
                   value={email}
+                  autoComplete="off"
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isSubmitting || !!editingMember}
                 />
@@ -550,17 +553,17 @@ export function TeamContent() {
                 )}
               </div>
 
-              {/* Password - only for creating */}
-              {!editingMember && (
+              {(!editingMember || isSeller) && (
                 <div className="space-y-2">
                   <Label>
-                    Contraseña <span className="text-destructive">*</span>
+                    {editingMember ? "Nueva contraseña (opcional)" : <>Contraseña <span className="text-destructive">*</span></>}
                   </Label>
                   <div className="relative">
                     <Input
                       type={showPassword ? "text" : "password"}
                       placeholder="Mínimo 8 caracteres"
                       value={password}
+                    autoComplete="new-password"
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={isSubmitting}
                     />
@@ -582,7 +585,7 @@ export function TeamContent() {
 
               {/* Phone */}
               <div className="space-y-2">
-                <Label>Teléfono</Label>
+                <Label>Teléfono {isSeller && <span className="text-destructive">*</span>}</Label>
                 <div className="flex gap-2">
                   <Select
                     value={phoneCode}
@@ -602,6 +605,7 @@ export function TeamContent() {
                   </Select>
                   <Input
                     placeholder="1234567"
+                    inputMode="numeric"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 7))}
                     disabled={isSubmitting}
