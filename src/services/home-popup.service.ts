@@ -1,6 +1,17 @@
 import { createClient } from "@/lib/supabase/client"
 
 const key = "home_marketing_popup"
+export const defaultHomePopupButtonText = "Ver más"
+export const homePopupButtonTextLimit = 32
+
+export const homePopupButtonFields = [
+  { enabled: "buttonEnabled", text: "buttonText", url: "buttonUrl" },
+  { enabled: "secondButtonEnabled", text: "secondButtonText", url: "secondButtonUrl" },
+] as const
+
+function readButtonText(value: unknown) {
+  return (typeof value === "string" && value.trim().slice(0, homePopupButtonTextLimit)) || defaultHomePopupButtonText
+}
 
 export type HomePopup = {
   id: string
@@ -8,7 +19,11 @@ export type HomePopup = {
   message: string
   imageUrl: string
   buttonEnabled: boolean
+  buttonText: string
   buttonUrl: string
+  secondButtonEnabled: boolean
+  secondButtonText: string
+  secondButtonUrl: string
 }
 
 export const homePopupService = {
@@ -23,7 +38,11 @@ export const homePopupService = {
       message: typeof config.message === "string" ? config.message : "",
       imageUrl: typeof config.imageUrl === "string" ? config.imageUrl : "",
       buttonEnabled: config.buttonEnabled === true,
+      buttonText: readButtonText(config.buttonText),
       buttonUrl: typeof config.buttonUrl === "string" ? config.buttonUrl : "",
+      secondButtonEnabled: config.secondButtonEnabled === true,
+      secondButtonText: readButtonText(config.secondButtonText),
+      secondButtonUrl: typeof config.secondButtonUrl === "string" ? config.secondButtonUrl : "",
     }
   },
   async save(popup: HomePopup) {

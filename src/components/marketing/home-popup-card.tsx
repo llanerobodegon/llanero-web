@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { homePopupService, type HomePopup } from "@/src/services/home-popup.service"
+import { defaultHomePopupButtonText, homePopupButtonFields, homePopupButtonTextLimit, homePopupService, type HomePopup } from "@/src/services/home-popup.service"
 import { uploadService } from "@/src/services/upload.service"
 
 export function HomePopupCard() {
@@ -52,13 +52,20 @@ export function HomePopupCard() {
     setSaving(true)
     try {
       const message = draft.message.trim()
-      const buttonUrl = draft.buttonUrl.trim()
-      if (draft.buttonEnabled) {
+      const popup = { ...draft, message }
+      let buttonsChanged = false
+      for (const [index, { enabled, text, url }] of homePopupButtonFields.entries()) {
+        const buttonUrl = draft[url].trim()
+        const buttonText = draft[text].trim() || defaultHomePopupButtonText
         const address = buttonUrl.startsWith("https://") && URL.canParse(buttonUrl) ? new URL(buttonUrl) : null
-        if (address?.protocol !== "https:" || address.username || address.password) {
-          toast.error("Escribe una dirección web válida que comience con https://")
+        if (draft[enabled] && (address?.protocol !== "https:" || address.username || address.password)) {
+          toast.error(`Escribe una dirección web válida que comience con https:// para el botón ${index + 1}`)
           return
         }
+        popup[url] = buttonUrl
+        popup[text] = buttonText
+        buttonsChanged ||= draft[enabled] !== saved[enabled] ||
+          (draft[enabled] && (buttonUrl !== saved[url] || buttonText !== saved[text]))
       }
       const imageUrl = image ? await uploadService.uploadImage(image, "marketing-popup") : draft.imageUrl
       if (image) {
@@ -70,9 +77,9 @@ export function HomePopupCard() {
         toast.error("Escribe un mensaje o agrega una imagen")
         return
       }
-      const contentChanged = message !== saved.message || imageUrl !== saved.imageUrl ||
-        draft.buttonEnabled !== saved.buttonEnabled || (draft.buttonEnabled && buttonUrl !== saved.buttonUrl)
-      const popup = { ...draft, message, imageUrl, buttonUrl, id: contentChanged || !saved.id ? crypto.randomUUID() : saved.id }
+      const contentChanged = message !== saved.message || imageUrl !== saved.imageUrl || buttonsChanged
+      popup.imageUrl = imageUrl
+      popup.id = contentChanged || !saved.id ? crypto.randomUUID() : saved.id
       await homePopupService.save(popup)
       setSaved(popup)
       setDraft(popup)
@@ -122,20 +129,25 @@ export function HomePopupCard() {
                 </Button>
               )}
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-3">
-                <Switch id="home-popup-button" checked={draft.buttonEnabled}
-                  onCheckedChange={(buttonEnabled) => setDraft({ ...draft, buttonEnabled })} />
-                <Label htmlFor="home-popup-button">Mostrar botón «Ver más»</Label>
+            {homePopupButtonFields.map(({ enabled, text, url }, index) => (
+              <div key={enabled} className="space-y-2">
+                <div className="flex items-center gap-3">
+                  <Switch id={enabled} checked={draft[enabled]}
+                    onCheckedChange={(checked) => setDraft({ ...draft, [enabled]: checked })} />
+                  <Label htmlFor={enabled}>Mostrar botón {index + 1}</Label>
+                </div>
+                {draft[enabled] && (
+                  <>
+                    <Label htmlFor={text}>Texto del botón {index + 1}</Label>
+                    <Input id={text} placeholder={defaultHomePopupButtonText} maxLength={homePopupButtonTextLimit}
+                      value={draft[text]} onChange={(event) => setDraft({ ...draft, [text]: event.target.value })} />
+                    <Label htmlFor={url}>Dirección web del botón {index + 1}</Label>
+                    <Input id={url} type="url" placeholder="https://" maxLength={2048}
+                      value={draft[url]} onChange={(event) => setDraft({ ...draft, [url]: event.target.value })} />
+                  </>
+                )}
               </div>
-              {draft.buttonEnabled && (
-                <>
-                  <Label htmlFor="home-popup-url">Dirección web</Label>
-                  <Input id="home-popup-url" type="url" placeholder="https://" maxLength={2048}
-                    value={draft.buttonUrl} onChange={(event) => setDraft({ ...draft, buttonUrl: event.target.value })} />
-                </>
-              )}
-            </div>
+            ))}
             <Button onClick={() => void save()} disabled={saving}>{saving ? "Guardando…" : "Guardar aviso"}</Button>
           </fieldset>
         ) : <p role="status">Cargando aviso…</p>}
