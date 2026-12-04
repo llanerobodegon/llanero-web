@@ -229,7 +229,7 @@ export function SettingsContent({ canManageSchedule }: { canManageSchedule: bool
                     <CardTitle className="text-base">Estado por Bodegón</CardTitle>
                   </div>
                   <CardDescription>
-                  Controla la apertura y la visibilidad de cada bodegón. Si tiene horario automático, el cambio manual dura hasta el siguiente cambio programado.
+                  Controla la apertura y la visibilidad de cada bodegón. Puedes cambiar la apertura de un bodegón oculto. Si tiene horario automático, el cambio manual dura hasta el siguiente cambio programado.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -249,9 +249,9 @@ export function SettingsContent({ canManageSchedule }: { canManageSchedule: bool
                         <Switch
                           id={`warehouse-open-${warehouse.id}`}
                           aria-label={`Apertura de ${warehouse.name}`}
-                          checked={warehouse.isActive && settings.storeOpen && warehouse.isOpen}
+                          checked={settings.storeOpen && warehouse.isOpen}
                           onCheckedChange={(checked) => handleWarehouseOpenChange(warehouse.id, checked)}
-                          disabled={!warehouse.isActive || !settings.storeOpen || isSaving || togglingWarehouseId !== null}
+                          disabled={!settings.storeOpen || isSaving || togglingWarehouseId !== null}
                         />
                         <Button type="button" size="sm" variant="outline"
                           aria-label={`${warehouse.isActive ? "Ocultar" : "Mostrar"} ${warehouse.name} en la app`}
