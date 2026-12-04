@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Clock } from "lucide-react"
+import { useEffect, useId, useState } from "react"
+import { ChevronDown, Clock } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -130,6 +130,8 @@ export function WarehouseHoursCard({ warehouses, storeOpen, revision, onSaved }:
   onSaved: () => void
 }) {
   const [selectedId, setSelectedId] = useState("")
+  const [expanded, setExpanded] = useState(false)
+  const contentId = useId()
   const [schedules, setSchedules] = useState<WarehouseOpeningHours[] | null>(null)
   const [error, setError] = useState(false)
   const [reload, setReload] = useState(0)
@@ -165,8 +167,16 @@ export function WarehouseHoursCard({ warehouses, storeOpen, revision, onSaved }:
           Horario automático
         </CardTitle>
         <CardDescription>Programa la apertura y el cierre por bodegón, en hora de Venezuela.</CardDescription>
+        <CardAction>
+          <Button type="button" variant="ghost" size="icon-sm"
+            aria-label={expanded ? "Ocultar horarios" : "Mostrar horarios"}
+            aria-expanded={expanded} aria-controls={contentId}
+            onClick={() => setExpanded((value) => !value)}>
+            <ChevronDown aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
+          </Button>
+        </CardAction>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent id={contentId} hidden={!expanded} className="space-y-4">
         {warehouse && (
           <div className="space-y-2">
             <Label htmlFor="schedule-warehouse">Bodegón</Label>
