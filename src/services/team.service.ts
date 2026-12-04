@@ -127,11 +127,12 @@ class TeamService {
     // If filtering by warehouse, get user IDs first
     let userIdsInWarehouse: string[] | null = null
     if (filters?.warehouseId) {
-      const { data: warehouseUsers } = await supabase
+      const { data: warehouseUsers, error } = await supabase
         .from("warehouse_users")
         .select("user_id")
         .eq("warehouse_id", filters.warehouseId)
 
+      if (error) throw error
       userIdsInWarehouse = (warehouseUsers || []).map((wu) => wu.user_id)
 
       if (userIdsInWarehouse.length === 0) {

@@ -41,7 +41,14 @@ export function getColumns({ onEdit, onRevoke, currentUserId }: ColumnsProps): C
                 {initials}
               </AvatarFallback>
             </Avatar>
-            <span className="font-medium">{fullName}</span>
+            <div className="min-w-0">
+              <span className="font-medium">{fullName}</span>
+              {member.warehouses.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {member.warehouses.map((warehouse) => warehouse.name).join(", ")}
+                </p>
+              )}
+            </div>
           </div>
         )
       },

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import {
   teamService,
   TeamMember,
@@ -48,8 +48,10 @@ export function useTeamViewModel(): UseTeamViewModelReturn {
   const [totalCount, setTotalCount] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [filters, setFilters] = useState<{ roleId?: number }>({})
+  const latestRequest = useRef(0)
 
   const fetchTeamMembers = useCallback(async () => {
+    const request = ++latestRequest.current
     try {
       setIsLoading(true)
       setError(null)
@@ -62,14 +64,16 @@ export function useTeamViewModel(): UseTeamViewModelReturn {
         }
       )
 
+      if (request !== latestRequest.current) return
       setTeamMembers(response.data)
       setTotalCount(response.totalCount)
       setTotalPages(response.totalPages)
     } catch (err) {
+      if (request !== latestRequest.current) return
       console.error("Error fetching team members:", err)
       setError("Error al cargar los miembros del equipo")
     } finally {
-      setIsLoading(false)
+      if (request === latestRequest.current) setIsLoading(false)
     }
   }, [page, pageSize, filters, selectedWarehouse])
 

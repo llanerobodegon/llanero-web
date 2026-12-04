@@ -60,11 +60,13 @@ import { Badge } from "@/components/ui/badge"
 import { getRoleLabel, getFullName } from "@/src/services/team.service"
 import { cn } from "@/lib/utils"
 import { normalizeSellerPhone } from "@/lib/supabase/seller-login"
+import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 
 // Phone codes for Venezuela
 const PHONE_CODES = ["0412", "0414", "0416", "0422", "0424", "0426"]
 
 export function TeamContent() {
+  const { warehouses: availableWarehouses, selectedWarehouse, setSelectedWarehouse, isLoading: loadingBodegones } = useWarehouseContext()
   const {
     teamMembers,
     roles,
@@ -319,6 +321,24 @@ export function TeamContent() {
             ))}
           </SelectContent>
         </Select>
+        <Select
+          value={selectedWarehouse?.id ?? "all"}
+          onValueChange={(value) => {
+            setPage(1)
+            setSelectedWarehouse(availableWarehouses.find((warehouse) => warehouse.id === value) ?? null)
+          }}
+          disabled={loadingBodegones || isLoading || availableWarehouses.length === 0}
+        >
+          <SelectTrigger aria-label="Filtrar por bodegón" className="w-56">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos los bodegones</SelectItem>
+            {availableWarehouses.map((warehouse) => (
+              <SelectItem key={warehouse.id} value={warehouse.id}>{warehouse.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button onClick={openCreateDrawer} className="ml-auto" disabled={isLoading}>
           <Plus />
           Agregar miembro
@@ -327,7 +347,7 @@ export function TeamContent() {
 
       {isLoading ? (
         <TeamSkeleton />
-      ) : filteredMembers.length === 0 && (searchQuery || filters.roleId !== undefined) ? (
+      ) : filteredMembers.length === 0 && (searchQuery || filters.roleId !== undefined || selectedWarehouse) ? (
         <div className="rounded-lg border bg-background p-8 text-center">
           <p className="text-muted-foreground">
             No se encontraron miembros con los filtros aplicados
@@ -336,7 +356,8 @@ export function TeamContent() {
             variant="link"
             onClick={() => {
               setSearchQuery("")
-              if (filters.roleId !== undefined) setFilters({})
+              setFilters({})
+              setSelectedWarehouse(null)
             }}
             className="mt-2"
           >
