@@ -615,7 +615,7 @@ export function OrderDetailDrawer({
                   </div>
 
                   {/* Delivery Person */}
-                  {order.deliveryType === "delivery" && (
+                  {order.deliveryType === "delivery" ? (
                     <div className="space-y-2">
                       <Label>Repartidor Asignado</Label>
                       <Select
@@ -640,6 +640,13 @@ export function OrderDetailDrawer({
                       ) : seller && !deliveryMembers.some((member) => member.id !== order.deliveryPerson?.id) && (
                         <p className="text-xs text-muted-foreground">No hay otros repartidores disponibles para este bodegón.</p>
                       )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <Label>Repartidor asignado</Label>
+                      <p className="text-sm text-muted-foreground">
+                        El cliente eligió Retiro en tienda y recoge el pedido en el bodegón.
+                      </p>
                     </div>
                   )}
 
