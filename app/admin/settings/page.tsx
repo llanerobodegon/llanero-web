@@ -11,5 +11,5 @@ export default async function SettingsPage() {
   const staff = await getPanelStaff()
   if (!staff) redirect("/auth")
   if (staff.role === "seller") redirect("/admin/order-alerts")
-  return <SettingsContent canManageSchedule={staff.isAdmin} />
+  return <SettingsContent isAdmin={staff.isAdmin} />
 }
