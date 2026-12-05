@@ -13,6 +13,8 @@ import { MarketingSkeleton } from "@/src/components/marketing/marketing-skeleton
 import { SliderCard } from "@/src/components/marketing/slider-card"
 import { HomePopupCard } from "@/src/components/marketing/home-popup-card"
 
+import { AppPushCard } from "@/src/components/marketing/app-push-card"
+
 export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
   const { sliderGroups, isLoading, error, upsertSlider, deleteSlider, toggleSliderEnabled, refetch } =
     useMarketingViewModel()
@@ -80,6 +82,7 @@ export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
           Gestiona los avisos y banners de la aplicación
         </p>
       </div>
+      {isAdmin && <AppPushCard />}
       {isAdmin && <HomePopupCard />}
       {isLoading ? (
         <MarketingSkeleton />
