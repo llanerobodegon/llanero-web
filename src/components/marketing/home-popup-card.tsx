@@ -4,7 +4,8 @@ import Image from "next/image"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardContent } from "@/components/ui/card"
+import { MarketingDisclosure } from "./marketing-disclosure"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
@@ -92,13 +93,10 @@ export function HomePopupCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Aviso emergente en la app</CardTitle>
-        <CardDescription>
-          Aparece en Inicio. Cada cliente puede cerrarlo hasta que publiques un cambio en el contenido.
-        </CardDescription>
-      </CardHeader>
+    <MarketingDisclosure
+      title="Aviso emergente en la app"
+      description="Aparece en Inicio. Cada cliente puede cerrarlo hasta que publiques un cambio en el contenido."
+    >
       <CardContent>
         {loadError ? (
           <Button variant="outline" onClick={() => { setLoadError(false); setAttempt(attempt + 1) }}>
@@ -152,6 +150,6 @@ export function HomePopupCard() {
           </fieldset>
         ) : <p role="status">Cargando aviso…</p>}
       </CardContent>
-    </Card>
+    </MarketingDisclosure>
   )
 }

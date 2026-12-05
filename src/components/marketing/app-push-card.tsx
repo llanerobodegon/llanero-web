@@ -2,7 +2,8 @@
 
 import { useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { CardContent } from "@/components/ui/card"
+import { MarketingDisclosure } from "./marketing-disclosure"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -45,11 +46,10 @@ export function AppPushCard() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Notificación push</CardTitle>
-        <CardDescription>Envía un mensaje a los clientes con notificaciones activadas, incluidas versiones anteriores de la app.</CardDescription>
-      </CardHeader>
+    <MarketingDisclosure
+      title="Notificación push"
+      description="Envía un mensaje a los clientes con notificaciones activadas, incluidas versiones anteriores de la app."
+    >
       <CardContent>
         <form className="space-y-4" onSubmit={send}>
           <div className="space-y-2">
@@ -66,6 +66,6 @@ export function AppPushCard() {
           {feedback && <p className="text-sm text-muted-foreground" role="status">{feedback}</p>}
         </form>
       </CardContent>
-    </Card>
+    </MarketingDisclosure>
   )
 }
