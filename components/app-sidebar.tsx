@@ -21,7 +21,7 @@ import { createClient } from "@/lib/supabase/client"
 const allNavItems = [
   {
     title: "Dashboard",
-    url: "/admin",
+    url: "/admin/dashboard",
     icon: LayoutDashboard,
   },
   {

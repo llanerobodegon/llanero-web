@@ -1,10 +1,10 @@
-import { Metadata } from "next";
-import { DashboardContent } from "@/src/components/dashboard/dashboard-content";
+import { redirect } from "next/navigation";
+import { parseAdminOrderId } from "@/src/lib/admin-order-link";
 
-export const metadata: Metadata = {
-  title: "Dashboard",
-};
-
-export default function AdminPage() {
-  return <DashboardContent />;
+export default async function AdminPage({ searchParams }: {
+  searchParams: Promise<{ pedido?: string | string[] }>;
+}) {
+  const { pedido } = await searchParams;
+  const orderId = parseAdminOrderId(pedido);
+  redirect(orderId ? `/admin/orders?pedido=${orderId}` : "/admin/orders");
 }

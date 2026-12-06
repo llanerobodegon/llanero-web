@@ -44,7 +44,7 @@ export function useLoginViewModel() {
         return;
       }
 
-      router.push(orderId ? `/admin/orders?pedido=${orderId}` : role === "seller" ? "/admin/orders" : "/admin");
+      router.push(orderId ? `/admin/orders?pedido=${orderId}` : "/admin/orders");
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Error al iniciar sesión";
