@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { useCallback, useEffect, useState, type FormEvent } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
-import { templates, type Campaign, type CampaignStatus, type Template } from "./campaign-art"
+import { officialLogo, templates, type Campaign, type CampaignStatus, type Template } from "./campaign-art"
 import { CampaignEditor, copyCaption, type SavedText } from "./campaign-editor"
 
 const supabase = createClient()
@@ -232,7 +233,10 @@ export function CommunityManager() {
               {(Object.keys(templates) as Template[]).map((key) => (
                 <Card key={key} className="overflow-hidden py-0">
                   <div className="flex min-h-36 flex-col justify-center gap-2 bg-[radial-gradient(ellipse_at_center,#87151e,#310508)] px-5 py-6 text-center text-[#fff0cc]">
-                    <p className="text-xs font-semibold tracking-widest">LLANERO BODEGÓN</p>
+                    <div className="flex items-center justify-center gap-2">
+                      <Image src={officialLogo} alt="" width={40} height={40} className="rounded-md" unoptimized />
+                      <p className="text-xs font-semibold tracking-widest">LLANERO BODEGÓN</p>
+                    </div>
                     <p className="font-serif text-2xl">{templates[key].title}</p>
                     <p className="text-sm text-[#f4cf88]">{templates[key].cta}</p>
                   </div>

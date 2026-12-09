@@ -1,4 +1,5 @@
 export const christmasImage = "/community-llanero-navidad.png"
+export const officialLogo = "/llanero-community-logo.png"
 
 export const templates = {
   app: {
@@ -85,6 +86,7 @@ export function drawCampaign(
   campaign: Campaign,
   format: Format,
   artwork: HTMLImageElement | null,
+  logo: HTMLImageElement,
 ) {
   const story = format === "story"
   const height = story ? 1920 : 1350
@@ -106,11 +108,22 @@ export function drawCampaign(
   context.textBaseline = "top"
   context.fillStyle = "#fff0cc"
   context.font = "bold 34px Arial"
-  context.fillText("L L A N E R O   B O D E G Ó N", 540, top, 930)
+  const brand = "L L A N E R O   B O D E G Ó N"
+  const logoSize = 104
+  const brandGap = 24
+  const brandWidth = context.measureText(brand).width
+  const logoLeft = (1080 - logoSize - brandGap - brandWidth) / 2
+  context.save()
+  context.beginPath()
+  context.roundRect(logoLeft, top - 25, logoSize, logoSize, 18)
+  context.clip()
+  context.drawImage(logo, logoLeft, top - 25, logoSize, logoSize)
+  context.restore()
+  context.fillText(brand, logoLeft + logoSize + brandGap + brandWidth / 2, top + 8)
   context.fillStyle = "#edae43"
-  context.fillRect(455, top + 47, 170, 4)
+  context.fillRect(455, top + 91, 170, 4)
   context.fillStyle = "#fff0cc"
-  const titleEnd = drawText(context, campaign.title, top + 70, 944, 99, "Georgia")
+  const titleEnd = drawText(context, campaign.title, top + 112, 944, 99, "Georgia")
   const textEnd = campaign.subtitle
     ? drawText(context, campaign.subtitle, titleEnd + 7, 890, 38, "Georgia")
     : titleEnd

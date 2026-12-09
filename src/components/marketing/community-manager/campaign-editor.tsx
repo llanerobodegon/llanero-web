@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { productService, type Product } from "@/src/services/product.service"
 import { uploadService } from "@/src/services/upload.service"
-import { drawCampaign, type Campaign, type CampaignStatus, type Format } from "./campaign-art"
+import { drawCampaign, officialLogo, type Campaign, type CampaignStatus, type Format } from "./campaign-art"
 
 export type SavedText = { id?: string; name: string; body: string }
 
@@ -35,6 +35,7 @@ export function CampaignEditor({
   const [campaign, setCampaign] = useState(initial)
   const [format, setFormat] = useState<Format>("feed")
   const [art, setArt] = useState<{ url: string; image: HTMLImageElement | null }>()
+  const [logo, setLogo] = useState<HTMLImageElement | null>()
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [search, setSearch] = useState("")
@@ -47,6 +48,14 @@ export function CampaignEditor({
   const imageError = Boolean(imageUrl && art?.url === imageUrl && !art.image)
 
   useEffect(() => {
+    const image = new Image()
+    image.onload = () => setLogo(image)
+    image.onerror = () => setLogo(null)
+    image.src = officialLogo
+    return () => { image.onload = null; image.onerror = null }
+  }, [])
+
+  useEffect(() => {
     if (!imageUrl) return
     const image = new Image()
     image.crossOrigin = "anonymous"
@@ -57,8 +66,8 @@ export function CampaignEditor({
   }, [imageUrl])
 
   useEffect(() => {
-    if (canvas.current) drawCampaign(canvas.current, campaign, format, imageUrl && art?.url === imageUrl ? art.image : null)
-  }, [campaign, format, imageUrl, art])
+    if (canvas.current && logo) drawCampaign(canvas.current, campaign, format, imageUrl && art?.url === imageUrl ? art.image : null, logo)
+  }, [campaign, format, imageUrl, art, logo])
 
   function update<Key extends keyof Campaign>(key: Key, value: Campaign[Key]) {
     setCampaign((previous) => ({ ...previous, [key]: value }))
@@ -119,7 +128,9 @@ export function CampaignEditor({
   }
 
   function download() {
-    canvas.current?.toBlob((blob) => {
+    if (!canvas.current || !logo || imagePending || imageError) return
+    drawCampaign(canvas.current, campaign, format, imageUrl && art?.url === imageUrl ? art.image : null, logo)
+    canvas.current.toBlob((blob) => {
       if (!blob) {
         toast.error("No se pudo generar el PNG")
         return
@@ -214,7 +225,7 @@ export function CampaignEditor({
             {initial.status === "published" ? "Guardar como nuevo borrador" : "Guardar borrador"}
           </Button>
           {initial.status !== "published" && (
-            <Button type="submit" value="approved" disabled={saving || uploading || imagePending || imageError}>Guardar y aprobar</Button>
+            <Button type="submit" value="approved" disabled={saving || uploading || !logo || imagePending || imageError}>Guardar y aprobar</Button>
           )}
           <Button type="button" variant="ghost" disabled={saving || uploading} onClick={onClose}>Cerrar editor</Button>
         </div>
@@ -223,10 +234,11 @@ export function CampaignEditor({
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant={format === "feed" ? "default" : "outline"} aria-pressed={format === "feed"} onClick={() => setFormat("feed")}>Feed · 4:5</Button>
           <Button type="button" variant={format === "story" ? "default" : "outline"} aria-pressed={format === "story"} onClick={() => setFormat("story")}>Historia · 9:16</Button>
-          <Button type="button" variant="outline" disabled={imagePending || imageError || uploading} onClick={download}>Descargar PNG</Button>
+          <Button type="button" variant="outline" disabled={!logo || imagePending || imageError || uploading} onClick={download}>Descargar PNG</Button>
         </div>
         {imagePending && <p role="status" className="text-sm">Cargando imagen…</p>}
         {imageError && <p role="alert" className="text-sm text-destructive">La imagen no se pudo cargar. Sube una copia o elige otra imagen.</p>}
+        {logo === null && <p role="alert" className="text-sm text-destructive">No se pudo cargar el logo oficial. Recarga el editor para exportar la pieza.</p>}
         <canvas ref={canvas} role="img" aria-label={`Vista previa de ${format === "story" ? "historia" : "feed"}`}
           className="mx-auto block h-auto w-full max-w-[430px] rounded-lg border"
           style={{ aspectRatio: format === "story" ? "9/16" : "4/5" }} />
