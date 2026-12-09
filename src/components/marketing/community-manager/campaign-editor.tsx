@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { productService, type Product } from "@/src/services/product.service"
 import { uploadService } from "@/src/services/upload.service"
-import { drawCampaign, officialLogo, type Campaign, type CampaignStatus, type Format } from "./campaign-art"
+import { drawCampaign, formatDimensions, officialLogo, type Campaign, type CampaignStatus, type Format } from "./campaign-art"
 
 export type SavedText = { id?: string; name: string; body: string }
 
@@ -232,16 +232,18 @@ export function CampaignEditor({
       </div>
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant={format === "feed" ? "default" : "outline"} aria-pressed={format === "feed"} onClick={() => setFormat("feed")}>Feed · 4:5</Button>
-          <Button type="button" variant={format === "story" ? "default" : "outline"} aria-pressed={format === "story"} onClick={() => setFormat("story")}>Historia · 9:16</Button>
+          {(Object.keys(formatDimensions) as Format[]).map((option) => (
+            <Button key={option} type="button" variant={format === option ? "default" : "outline"}
+              aria-pressed={format === option} onClick={() => setFormat(option)}>{formatDimensions[option].label}</Button>
+          ))}
           <Button type="button" variant="outline" disabled={!logo || imagePending || imageError || uploading} onClick={download}>Descargar PNG</Button>
         </div>
         {imagePending && <p role="status" className="text-sm">Cargando imagen…</p>}
         {imageError && <p role="alert" className="text-sm text-destructive">La imagen no se pudo cargar. Sube una copia o elige otra imagen.</p>}
         {logo === null && <p role="alert" className="text-sm text-destructive">No se pudo cargar el logo oficial. Recarga el editor para exportar la pieza.</p>}
-        <canvas ref={canvas} role="img" aria-label={`Vista previa de ${format === "story" ? "historia" : "feed"}`}
+        <canvas ref={canvas} role="img" aria-label={`Vista previa de ${formatDimensions[format].description}`}
           className="mx-auto block h-auto w-full max-w-[430px] rounded-lg border"
-          style={{ aspectRatio: format === "story" ? "9/16" : "4/5" }} />
+          style={{ aspectRatio: `1080 / ${formatDimensions[format].height}` }} />
       </div>
     </form>
   )

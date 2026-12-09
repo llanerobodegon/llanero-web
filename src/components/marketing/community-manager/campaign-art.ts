@@ -45,7 +45,13 @@ export const templates = {
 }
 
 export type Template = keyof typeof templates
-export type Format = "feed" | "story"
+export const formatDimensions = {
+  feed: { height: 1350, label: "Feed · 4:5", description: "feed" },
+  square: { height: 1080, label: "Cuadrada · 1:1", description: "publicación cuadrada" },
+  story: { height: 1920, label: "Historia · 9:16", description: "historia" },
+} as const
+
+export type Format = keyof typeof formatDimensions
 export type CampaignStatus = "draft" | "approved" | "published"
 export type Campaign = Omit<(typeof templates)[Template], "label"> & {
   id?: string
@@ -89,7 +95,8 @@ export function drawCampaign(
   logo: HTMLImageElement,
 ) {
   const story = format === "story"
-  const height = story ? 1920 : 1350
+  const square = format === "square"
+  const { height } = formatDimensions[format]
   canvas.width = 1080
   canvas.height = height
   const context = canvas.getContext("2d")
@@ -102,8 +109,8 @@ export function drawCampaign(
   context.fillStyle = backdrop
   context.fillRect(0, 0, 1080, height)
 
-  const top = story ? 236 : 78
-  const footer = height - (story ? 278 : 142)
+  const top = story ? 236 : square ? 52 : 78
+  const footer = height - (story ? 278 : square ? 112 : 142)
   context.textAlign = "center"
   context.textBaseline = "top"
   context.fillStyle = "#fff0cc"
@@ -123,9 +130,9 @@ export function drawCampaign(
   context.fillStyle = "#edae43"
   context.fillRect(455, top + 91, 170, 4)
   context.fillStyle = "#fff0cc"
-  const titleEnd = drawText(context, campaign.title, top + 112, 944, 99, "Georgia")
+  const titleEnd = drawText(context, campaign.title, top + 112, 944, square ? 83 : 99, "Georgia")
   const textEnd = campaign.subtitle
-    ? drawText(context, campaign.subtitle, titleEnd + 7, 890, 38, "Georgia")
+    ? drawText(context, campaign.subtitle, titleEnd + 7, 890, square ? 34 : 38, "Georgia")
     : titleEnd
 
   if (artwork) {
@@ -152,6 +159,6 @@ export function drawCampaign(
     context.fillStyle = "#edae43"
     context.fillRect(54, footer, 972, 3)
     context.fillStyle = "#fff0cc"
-    drawText(context, campaign.cta, footer + 20, 930, 47, "Arial")
+    drawText(context, campaign.cta, footer + 20, 930, square ? 39 : 47, "Arial")
   }
 }
