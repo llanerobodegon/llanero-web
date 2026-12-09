@@ -135,7 +135,10 @@ export function CommunityManager() {
     }
   }
 
-  const closeEditor = useCallback(() => setEditor(undefined), [])
+  const closeEditor = useCallback(() => {
+    setEditor(undefined)
+    setTab("calendar")
+  }, [])
 
   async function saveText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -164,7 +167,13 @@ export function CommunityManager() {
     <main className="mx-auto w-full max-w-[1200px] space-y-6 px-4 py-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <Link className="text-sm text-muted-foreground hover:underline" href="/admin/marketing">← Marketing</Link>
+          {editor ? (
+            <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={closeEditor}>
+              ← Calendario
+            </button>
+          ) : (
+            <Link className="text-sm text-muted-foreground hover:underline" href="/admin/marketing">← Marketing</Link>
+          )}
           <h1 className="mt-1 text-2xl font-semibold">Community Manager</h1>
           <p className="text-sm text-muted-foreground">Campañas de Instagram de Llanero Bodegón</p>
         </div>
