@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { Megaphone, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -83,6 +84,11 @@ export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
           Gestiona los avisos y banners de la aplicación
         </p>
       </div>
+      {isAdmin && (
+        <Button asChild className="self-start">
+          <Link href="/admin/marketing/community-manager">Community Manager</Link>
+        </Button>
+      )}
       {isAdmin && <AppDownloadsCard />}
       {isAdmin && <AppPushCard />}
       {isAdmin && <HomePopupCard />}
