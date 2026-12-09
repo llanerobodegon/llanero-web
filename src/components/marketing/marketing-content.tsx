@@ -14,6 +14,7 @@ import { SliderCard } from "@/src/components/marketing/slider-card"
 import { HomePopupCard } from "@/src/components/marketing/home-popup-card"
 
 import { AppPushCard } from "@/src/components/marketing/app-push-card"
+import { AppDownloadsCard } from "@/src/components/marketing/app-downloads-card"
 
 export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
   const { sliderGroups, isLoading, error, upsertSlider, deleteSlider, toggleSliderEnabled, refetch } =
@@ -82,6 +83,7 @@ export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
           Gestiona los avisos y banners de la aplicación
         </p>
       </div>
+      {isAdmin && <AppDownloadsCard />}
       {isAdmin && <AppPushCard />}
       {isAdmin && <HomePopupCard />}
       {isLoading ? (

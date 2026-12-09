@@ -31,6 +31,15 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
+## Descargas de Llanero App
+
+**Admin → Marketing** muestra los reportes de las tiendas para los últimos 7 o 30 días. La consulta se hace desde el servidor al abrir el panel y se guarda en caché durante una hora. Cada tarjeta muestra cuántos días publicó la tienda y cuándo se consultó el reporte.
+
+- **App Store Connect.** Solicita un reporte de Analytics con acceso continuo (`ONGOING`) para Llanero App. En la lista de reportes de esa solicitud, usa el ID del reporte **App Store Downloads Standard**, junto con las credenciales de una clave de equipo con acceso de lectura a Analytics. Configura `APP_DOWNLOADS_APPLE_REPORT_ID`, `APP_DOWNLOADS_APPLE_ISSUER_ID`, `APP_DOWNLOADS_APPLE_KEY_ID` y `APP_DOWNLOADS_APPLE_PRIVATE_KEY`. El bloque cuenta descargas por primera vez de iPhone, iPad e iPod usando los datos diarios completados. [Analytics Reports API](https://developer.apple.com/documentation/appstoreconnectapi/downloading-analytics-reports)
+- **Google Play Console.** Da acceso de lectura a los reportes de estadísticas a una cuenta de servicio y copia el nombre del bucket privado desde los reportes de Play Console. Configura `APP_DOWNLOADS_GOOGLE_BUCKET` con solo el nombre del bucket, `APP_DOWNLOADS_GOOGLE_PACKAGE` con el nombre del paquete publicado, `APP_DOWNLOADS_GOOGLE_CLIENT_EMAIL` con el correo de la cuenta de servicio y `APP_DOWNLOADS_GOOGLE_PRIVATE_KEY` con su clave privada. El bloque agrega la columna `Daily User Installs` del reporte por país. [Reportes de Google Play](https://support.google.com/googleplay/android-developer/answer/6135870)
+
+Guarda las variables en el entorno del servidor. Las claves privadas aceptan el PEM con saltos de línea o con `\n` literales. Si una tienda está sin configurar, la otra se puede consultar de forma independiente.
+
 ## Avisos de pedidos con el panel cerrado
 
 1. Aplica las migraciones `046_admin_order_web_push.sql` y `047_admin_order_web_push_claim_types.sql` en el proyecto Supabase del panel. Requieren que el disparador de avisos de pedidos de la migración 039 esté activo.
