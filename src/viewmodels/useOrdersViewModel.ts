@@ -200,12 +200,13 @@ export function useOrdersViewModel(seller = false): UseOrdersViewModelReturn {
 
   const updateOrder = useCallback(
     async (id: string, data: UpdateOrderData): Promise<Order> => {
-      const order = await ordersService.update(id, data, seller)
+      if (selectedOrder?.id !== id) throw new Error("Vuelve a abrir el pedido para actualizarlo.")
+      const order = await ordersService.update(selectedOrder, data, seller)
       setSelectedOrder(order)
-      await fetchOrders()
+      void fetchOrders()
       return order
     },
-    [fetchOrders, seller]
+    [fetchOrders, seller, selectedOrder]
   )
 
   const deleteOrder = useCallback(

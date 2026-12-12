@@ -151,7 +151,7 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
     [handleViewOrder, showWarehouse]
   )
 
-  if (isLoading) {
+  if (isLoading && !isDrawerOpen) {
     return (
       <div className="flex flex-1 flex-col gap-4 px-4 py-[50px] mx-auto w-full max-w-[1200px]">
         {/* Title Section */}
@@ -373,6 +373,7 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
 
       {/* Order Detail Drawer */}
       <OrderDetailDrawer
+        key={selectedOrder?.id}
         seller={seller}
         order={selectedOrder}
         isOpen={isDrawerOpen}

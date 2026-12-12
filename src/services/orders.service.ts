@@ -430,7 +430,8 @@ class OrdersService {
     return order
   }
 
-  async update(id: string, data: UpdateOrderData, seller = false): Promise<Order> {
+  async update(current: Order, data: UpdateOrderData, seller = false): Promise<Order> {
+    const { id } = current
     const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     }
@@ -454,17 +455,9 @@ class OrdersService {
     if (data.paymentStatus !== undefined) {
       updateData.payment_status = data.paymentStatus
 
-      // If payment is verified, also confirm the order
       if (data.paymentStatus === "verified") {
-        updateData.confirmed_at = new Date().toISOString()
-        // Only update status if it's still pending
-        const { data: currentOrder } = await supabase
-          .from("orders")
-          .select("status")
-          .eq("id", id)
-          .single()
-
-        if (currentOrder?.status === "pending") {
+        if (!current.confirmedAt) updateData.confirmed_at = new Date().toISOString()
+        if (data.status === undefined && current.status === "pending") {
           updateData.status = "confirmed"
         }
       }
@@ -478,18 +471,22 @@ class OrdersService {
       updateData.admin_notes = data.adminNotes
     }
 
-    const { error } = await supabase
+    const { data: saved, error } = await supabase
       .from("orders")
       .update(updateData)
       .eq("id", id)
+      .eq("updated_at", current.updatedAt)
+      .select("id")
+      .maybeSingle()
 
     if (error) {
       console.error("Error updating order:", error.message, error.code, error.details, error.hint)
       throw new Error(seller ? error.message : `Failed to update order: ${error.message}`)
     }
 
+    if (!saved) throw new Error("No se guardó el cambio. Vuelve a abrir el pedido y revisa su estado y tus permisos.")
     const order = await this.getById(id, seller)
-    if (!order) throw new Error("Failed to retrieve updated order")
+    if (!order) throw new Error("Se guardó el cambio, pero no se pudo recargar el pedido. Actualiza la página.")
     return order
   }
 

@@ -159,6 +159,14 @@ export function OrderDetailDrawer({
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "">("")
   const [deliveryPersonId, setDeliveryPersonId] = useState<string>("")
   const [adminNotes, setAdminNotes] = useState("")
+  const [version, setVersion] = useState(order?.updatedAt)
+  const [saveError, setSaveError] = useState("")
+  const stale = order && version !== order.updatedAt && !isSaving
+  const hasChanges = order && (
+    status !== order.status || paymentStatus !== order.paymentStatus ||
+    (order.deliveryType === "delivery" && deliveryPersonId !== (order.deliveryPerson?.id || "")) ||
+    (!seller && adminNotes !== (order.adminNotes || ""))
+  )
 
   // Reset form when order changes
   const resetForm = () => {
@@ -176,8 +184,9 @@ export function OrderDetailDrawer({
   }
 
   const handleSave = async () => {
-    if (!order || sellerReadOnly) return
+    if (!order || sellerReadOnly || stale || isSaving || !hasChanges) return
 
+    setSaveError("")
     setIsSaving(true)
     try {
       const updateData: UpdateOrderData = {}
@@ -201,6 +210,7 @@ export function OrderDetailDrawer({
         // pedido). Se vuelve a llenar el formulario con lo que quedó guardado; si no, el estado
         // viejo del formulario se enviaría en el siguiente guardado y revertiría el pedido.
         if (updated) {
+          setVersion(updated.updatedAt)
           setStatus(updated.status)
           setPaymentStatus(updated.paymentStatus)
           setDeliveryPersonId(updated.deliveryPerson?.id || "")
@@ -210,7 +220,9 @@ export function OrderDetailDrawer({
       }
     } catch (err) {
       console.error("Error updating order:", err)
-      toast.error(seller && err instanceof Error ? err.message : "Error al actualizar el pedido")
+      const message = err instanceof Error ? err.message : "Error al actualizar el pedido"
+      setSaveError(message)
+      toast.error(message)
     } finally {
       setIsSaving(false)
     }
@@ -312,7 +324,13 @@ export function OrderDetailDrawer({
                   Peligro
                 </TabsTrigger>}
               </TabsList>
-              {sellerReadOnly && <p className="mt-3 text-sm text-muted-foreground">Pedido completado. Disponible para consulta.</p>}
+              {sellerReadOnly && (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {order.status === "completed"
+                    ? "Pedido completado. Disponible para consulta."
+                    : "Este pedido tiene una fecha de entrega registrada. Pide al administrador que revise el estado."}
+                </p>
+              )}
             </div>
 
             <TabsContent value="details" className="flex-1 overflow-hidden m-0">
@@ -734,6 +752,11 @@ export function OrderDetailDrawer({
 
         {activeTab !== "danger" && (
           <SheetFooter className="border-t px-6 py-4">
+            {!sellerReadOnly && (stale || saveError) && (
+              <p role="alert" className="text-sm text-destructive">
+                {stale ? "El pedido cambió. Ciérralo y vuelve a abrirlo para revisar el estado antes de guardar." : saveError}
+              </p>
+            )}
             <div className="flex gap-3 w-full">
               <Button
                 variant="outline"
@@ -746,7 +769,7 @@ export function OrderDetailDrawer({
               {!sellerReadOnly && <Button
                 className="flex-1"
                 onClick={handleSave}
-                disabled={isSaving || !order}
+                disabled={isSaving || isLoading || !hasChanges || Boolean(stale)}
               >
                 {isSaving ? (
                   <>
@@ -754,7 +777,7 @@ export function OrderDetailDrawer({
                     Guardando...
                   </>
                 ) : (
-                  "Guardar Cambios"
+                  hasChanges ? "Guardar Cambios" : "Sin cambios"
                 )}
               </Button>}
             </div>
