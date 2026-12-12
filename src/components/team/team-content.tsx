@@ -105,6 +105,16 @@ export function TeamContent() {
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [savedAccess, setSavedAccess] = useState<{ login: string; password: string } | null>(null)
+
+  const copyAccess = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      toast.success("Copiado al portapapeles")
+    } catch {
+      toast.error("Selecciona el texto y cópialo manualmente")
+    }
+  }
   const [showPassword, setShowPassword] = useState(false)
   const [phoneCode, setPhoneCode] = useState("0414")
   const [phone, setPhone] = useState("")
@@ -170,6 +180,7 @@ export function TeamContent() {
   }
 
   const handleCloseDrawer = () => {
+    if (isSubmitting) return
     setIsDrawerOpen(false)
     resetForm()
   }
@@ -194,6 +205,9 @@ export function TeamContent() {
   }
 
   const isSeller = roles.find((role) => role.id === roleId)?.name === "seller"
+  const login = isSeller
+    ? normalizeSellerPhone(phoneCode + phone)?.replace(/^\+58/, "0") ?? ""
+    : email.trim()
   const hasLogin = isSeller
     ? selectedWarehouses.length > 0 && Boolean(normalizeSellerPhone(`${phoneCode}${phone}`))
     : Boolean(email.trim())
@@ -225,6 +239,7 @@ export function TeamContent() {
         toast.success("Miembro agregado correctamente")
       }
 
+      if (data.password) setSavedAccess({ login, password: data.password })
       handleCloseDrawer()
     } catch (err) {
       console.error("Error saving team member:", err)
@@ -385,7 +400,31 @@ export function TeamContent() {
       )}
 
       {/* Create/Edit Drawer */}
-      <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+      <Sheet open={!!savedAccess} onOpenChange={(open) => { if (!open) setSavedAccess(null) }}>
+        <SheetContent side="right" className="gap-5 p-6">
+          <SheetHeader>
+            <SheetTitle>Acceso guardado</SheetTitle>
+            <SheetDescription>
+              Copia los datos para enviarlos en privado. Al cerrar, la contraseña dejará de estar disponible aquí.
+            </SheetDescription>
+          </SheetHeader>
+          {savedAccess && (
+            <>
+              <div className="space-y-1 rounded-lg bg-muted p-4 text-sm">
+                <p>Usuario</p>
+                <p className="select-all break-all font-medium">{savedAccess.login}</p>
+                <p className="pt-3">Contraseña nueva</p>
+                <p className="select-all whitespace-pre-wrap break-all font-mono">{savedAccess.password}</p>
+              </div>
+              <Button onClick={() => copyAccess(`Usuario: ${savedAccess.login}\nContraseña: ${savedAccess.password}`)}>
+                Copiar usuario y contraseña
+              </Button>
+              <Button variant="outline" onClick={() => setSavedAccess(null)}>Cerrar</Button>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={isDrawerOpen} onOpenChange={(open) => { if (!open) handleCloseDrawer() }}>
         <SheetContent side="right" className="flex flex-col gap-0">
           <SheetHeader>
             <div className="flex items-center justify-between">
@@ -414,6 +453,17 @@ export function TeamContent() {
           </SheetHeader>
 
           <Separator />
+
+          {editingMember && (
+            <div className="flex items-center gap-3 border-b bg-muted/40 px-6 py-3">
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="text-xs text-muted-foreground">{isSeller ? "Teléfono de acceso" : "Correo de acceso"}</p>
+                <p className="select-all break-all font-medium">{login || "Sin dato válido"}</p>
+                {isSeller && <p className="text-xs text-muted-foreground">La clave actual es privada. Puedes copiar una nueva al guardarla.</p>}
+              </div>
+              <Button size="sm" variant="outline" disabled={!login} onClick={() => copyAccess(login)}>Copiar</Button>
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto px-6 py-6">
             <div className="space-y-6">
