@@ -105,16 +105,6 @@ export function TeamContent() {
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [savedAccess, setSavedAccess] = useState<{ login: string; password: string } | null>(null)
-
-  const copyAccess = async (value: string) => {
-    try {
-      await navigator.clipboard.writeText(value)
-      toast.success("Copiado al portapapeles")
-    } catch {
-      toast.error("Selecciona el texto y cópialo manualmente")
-    }
-  }
   const [showPassword, setShowPassword] = useState(false)
   const [phoneCode, setPhoneCode] = useState("0414")
   const [phone, setPhone] = useState("")
@@ -180,7 +170,6 @@ export function TeamContent() {
   }
 
   const handleCloseDrawer = () => {
-    if (isSubmitting) return
     setIsDrawerOpen(false)
     resetForm()
   }
@@ -205,61 +194,11 @@ export function TeamContent() {
   }
 
   const isSeller = roles.find((role) => role.id === roleId)?.name === "seller"
-  const login = isSeller
-    ? normalizeSellerPhone(phoneCode + phone)?.replace(/^\+58/, "0") ?? ""
-    : email.trim()
   const hasLogin = isSeller
     ? selectedWarehouses.length > 0 && Boolean(normalizeSellerPhone(`${phoneCode}${phone}`))
     : Boolean(email.trim())
   const isFormValid = roleId && firstName.trim() && lastName.trim() && hasLogin
     && (password.length >= 8 || (editingMember && password.length === 0))
-
-  const generatePassword = () => {
-    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    const bytes = crypto.getRandomValues(new Uint8Array(16))
-    setPassword(Array.from(bytes, byte => alphabet[byte & 31]).join(""))
-    setShowPassword(true)
-  }
-
-  const passwordField = (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="team-password">
-          {editingMember ? "Nueva contraseña" : <>Contraseña <span className="text-destructive">*</span></>}
-        </Label>
-        {isSeller && (
-          <Button type="button" size="sm" variant="outline" disabled={isSubmitting} onClick={generatePassword}>
-            Generar nueva
-          </Button>
-        )}
-      </div>
-      <div className="relative">
-        <Input
-          id="team-password"
-          className="pr-10"
-          type={showPassword ? "text" : "password"}
-          placeholder="Mínimo 8 caracteres"
-          value={password}
-          autoComplete="new-password"
-          onChange={(e) => setPassword(e.target.value)}
-          disabled={isSubmitting}
-        />
-        <button
-          type="button"
-          aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-          onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-      </div>
-      {password && password.length < 8 && (
-        <p className="text-xs text-destructive">
-          La contraseña debe tener al menos 8 caracteres
-        </p>
-      )}
-    </div>
-  )
 
   const handleSubmit = async () => {
     if (!isFormValid || !roleId) return
@@ -286,7 +225,6 @@ export function TeamContent() {
         toast.success("Miembro agregado correctamente")
       }
 
-      if (data.password) setSavedAccess({ login, password: data.password })
       handleCloseDrawer()
     } catch (err) {
       console.error("Error saving team member:", err)
@@ -447,31 +385,7 @@ export function TeamContent() {
       )}
 
       {/* Create/Edit Drawer */}
-      <Sheet open={!!savedAccess} onOpenChange={(open) => { if (!open) setSavedAccess(null) }}>
-        <SheetContent side="right" className="gap-5 p-6">
-          <SheetHeader>
-            <SheetTitle>Acceso guardado</SheetTitle>
-            <SheetDescription>
-              Copia los datos para enviarlos en privado. Al cerrar, la contraseña dejará de estar disponible aquí.
-            </SheetDescription>
-          </SheetHeader>
-          {savedAccess && (
-            <>
-              <div className="space-y-1 rounded-lg bg-muted p-4 text-sm">
-                <p>Usuario</p>
-                <p className="select-all break-all font-medium">{savedAccess.login}</p>
-                <p className="pt-3">Contraseña nueva</p>
-                <p className="select-all whitespace-pre-wrap break-all font-mono">{savedAccess.password}</p>
-              </div>
-              <Button onClick={() => copyAccess(`Usuario: ${savedAccess.login}\nContraseña: ${savedAccess.password}`)}>
-                Copiar usuario y contraseña
-              </Button>
-              <Button variant="outline" onClick={() => setSavedAccess(null)}>Cerrar</Button>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
-      <Sheet open={isDrawerOpen} onOpenChange={(open) => { if (!open) handleCloseDrawer() }}>
+      <Sheet open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
         <SheetContent side="right" className="flex flex-col gap-0">
           <SheetHeader>
             <div className="flex items-center justify-between">
@@ -501,29 +415,8 @@ export function TeamContent() {
 
           <Separator />
 
-          {editingMember && (
-            <div className="flex items-center gap-3 border-b bg-muted/40 px-6 py-3">
-              <div className="min-w-0 flex-1 text-sm">
-                <p className="text-xs text-muted-foreground">{isSeller ? "Teléfono de acceso" : "Correo de acceso"}</p>
-                <p className="select-all break-all font-medium">{login || "Sin dato válido"}</p>
-
-              </div>
-              <Button size="sm" variant="outline" disabled={!login} onClick={() => copyAccess(login)}>Copiar</Button>
-            </div>
-          )}
-
           <div className="flex-1 overflow-y-auto px-6 py-6">
             <div className="space-y-6">
-              {editingMember && isSeller && (
-                <div className="space-y-2 border-b pb-4">
-                  {passwordField}
-                  <p className="text-xs text-muted-foreground">
-                    {password
-                      ? "Al guardar, la nueva clave reemplazará la anterior y se cerrarán las sesiones del vendedor. Luego podrás copiar ambos datos."
-                      : "Si olvidó su clave, genera una nueva. Deja el campo vacío para conservar la actual."}
-                  </p>
-                </div>
-              )}
               {/* Role Selection */}
               <div className="space-y-2">
                 <Label>
@@ -531,13 +424,7 @@ export function TeamContent() {
                 </Label>
                 <Select
                   value={roleId?.toString() || ""}
-                  onValueChange={(value) => {
-                    setRoleId(Number(value))
-                    if (editingMember) {
-                      setPassword("")
-                      setShowPassword(false)
-                    }
-                  }}
+                  onValueChange={(value) => setRoleId(Number(value))}
                   disabled={isSubmitting}
                 >
                   <SelectTrigger className="w-full">
@@ -687,7 +574,35 @@ export function TeamContent() {
                 )}
               </div>
 
-              {!editingMember && passwordField}
+              {(!editingMember || isSeller) && (
+                <div className="space-y-2">
+                  <Label>
+                    {editingMember ? "Nueva contraseña (opcional)" : <>Contraseña <span className="text-destructive">*</span></>}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Mínimo 8 caracteres"
+                      value={password}
+                    autoComplete="new-password"
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isSubmitting}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
+                  {password && password.length < 8 && (
+                    <p className="text-xs text-destructive">
+                      La contraseña debe tener al menos 8 caracteres
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Phone */}
               <div className="space-y-2">
