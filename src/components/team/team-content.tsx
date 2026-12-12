@@ -214,6 +214,53 @@ export function TeamContent() {
   const isFormValid = roleId && firstName.trim() && lastName.trim() && hasLogin
     && (password.length >= 8 || (editingMember && password.length === 0))
 
+  const generatePassword = () => {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    const bytes = crypto.getRandomValues(new Uint8Array(16))
+    setPassword(Array.from(bytes, byte => alphabet[byte & 31]).join(""))
+    setShowPassword(true)
+  }
+
+  const passwordField = (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor="team-password">
+          {editingMember ? "Nueva contraseña" : <>Contraseña <span className="text-destructive">*</span></>}
+        </Label>
+        {isSeller && (
+          <Button type="button" size="sm" variant="outline" disabled={isSubmitting} onClick={generatePassword}>
+            Generar nueva
+          </Button>
+        )}
+      </div>
+      <div className="relative">
+        <Input
+          id="team-password"
+          className="pr-10"
+          type={showPassword ? "text" : "password"}
+          placeholder="Mínimo 8 caracteres"
+          value={password}
+          autoComplete="new-password"
+          onChange={(e) => setPassword(e.target.value)}
+          disabled={isSubmitting}
+        />
+        <button
+          type="button"
+          aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+          onClick={() => setShowPassword(!showPassword)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+        </button>
+      </div>
+      {password && password.length < 8 && (
+        <p className="text-xs text-destructive">
+          La contraseña debe tener al menos 8 caracteres
+        </p>
+      )}
+    </div>
+  )
+
   const handleSubmit = async () => {
     if (!isFormValid || !roleId) return
 
@@ -459,7 +506,7 @@ export function TeamContent() {
               <div className="min-w-0 flex-1 text-sm">
                 <p className="text-xs text-muted-foreground">{isSeller ? "Teléfono de acceso" : "Correo de acceso"}</p>
                 <p className="select-all break-all font-medium">{login || "Sin dato válido"}</p>
-                {isSeller && <p className="text-xs text-muted-foreground">La clave actual es privada. Puedes copiar una nueva al guardarla.</p>}
+
               </div>
               <Button size="sm" variant="outline" disabled={!login} onClick={() => copyAccess(login)}>Copiar</Button>
             </div>
@@ -467,6 +514,16 @@ export function TeamContent() {
 
           <div className="flex-1 overflow-y-auto px-6 py-6">
             <div className="space-y-6">
+              {editingMember && isSeller && (
+                <div className="space-y-2 border-b pb-4">
+                  {passwordField}
+                  <p className="text-xs text-muted-foreground">
+                    {password
+                      ? "Al guardar, la nueva clave reemplazará la anterior y se cerrarán las sesiones del vendedor. Luego podrás copiar ambos datos."
+                      : "Si olvidó su clave, genera una nueva. Deja el campo vacío para conservar la actual."}
+                  </p>
+                </div>
+              )}
               {/* Role Selection */}
               <div className="space-y-2">
                 <Label>
@@ -474,7 +531,13 @@ export function TeamContent() {
                 </Label>
                 <Select
                   value={roleId?.toString() || ""}
-                  onValueChange={(value) => setRoleId(Number(value))}
+                  onValueChange={(value) => {
+                    setRoleId(Number(value))
+                    if (editingMember) {
+                      setPassword("")
+                      setShowPassword(false)
+                    }
+                  }}
                   disabled={isSubmitting}
                 >
                   <SelectTrigger className="w-full">
@@ -624,35 +687,7 @@ export function TeamContent() {
                 )}
               </div>
 
-              {(!editingMember || isSeller) && (
-                <div className="space-y-2">
-                  <Label>
-                    {editingMember ? "Nueva contraseña (opcional)" : <>Contraseña <span className="text-destructive">*</span></>}
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Mínimo 8 caracteres"
-                      value={password}
-                    autoComplete="new-password"
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={isSubmitting}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                  </div>
-                  {password && password.length < 8 && (
-                    <p className="text-xs text-destructive">
-                      La contraseña debe tener al menos 8 caracteres
-                    </p>
-                  )}
-                </div>
-              )}
+              {!editingMember && passwordField}
 
               {/* Phone */}
               <div className="space-y-2">
