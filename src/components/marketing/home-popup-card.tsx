@@ -13,6 +13,43 @@ import { Textarea } from "@/components/ui/textarea"
 import { defaultHomePopupButtonText, homePopupButtonFields, homePopupButtonTextLimit, homePopupService, type HomePopup } from "@/src/services/home-popup.service"
 import { uploadService } from "@/src/services/upload.service"
 
+function HomePopupActivity({ popup }: { popup: HomePopup }) {
+  const [activity, setActivity] = useState<{ views: number; firstButton: number; secondButton: number } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+
+  async function load() {
+    setLoading(true)
+    setError("")
+    try {
+      const response = await fetch(`/api/marketing/home-popup-activity?popup=${encodeURIComponent(popup.id)}`)
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error)
+      setActivity(data)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo cargar la actividad.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <section className="mt-6 space-y-3 border-t pt-4" aria-label="Actividad del aviso guardado">
+      <Button type="button" variant="outline" onClick={load} disabled={loading}>
+        {loading ? "Cargando…" : activity ? "Actualizar actividad" : "Ver actividad del aviso"}
+      </Button>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {activity && (
+        <dl className="space-y-1 text-sm" aria-live="polite">
+          <div><dt className="inline font-medium">Clientes que vieron el aviso </dt><dd className="inline">{activity.views}</dd></div>
+          {popup.buttonEnabled && <div><dt className="inline font-medium">Botón 1 · {popup.buttonText} </dt><dd className="inline">{activity.firstButton}</dd></div>}
+          {popup.secondButtonEnabled && <div><dt className="inline font-medium">Botón 2 · {popup.secondButtonText} </dt><dd className="inline">{activity.secondButton}</dd></div>}
+        </dl>
+      )}
+    </section>
+  )
+}
+
 export function HomePopupCard() {
   const [saved, setSaved] = useState<HomePopup | null>(null)
   const [draft, setDraft] = useState<HomePopup | null>(null)
@@ -149,6 +186,7 @@ export function HomePopupCard() {
             <Button onClick={() => void save()} disabled={saving}>{saving ? "Guardando…" : "Guardar aviso"}</Button>
           </fieldset>
         ) : <p role="status">Cargando aviso…</p>}
+        {saved?.id && <HomePopupActivity key={saved.id} popup={saved} />}
       </CardContent>
     </MarketingDisclosure>
   )
