@@ -1,6 +1,30 @@
 import { createClient } from "@supabase/supabase-js"
 import { getPanelStaff } from "@/lib/supabase/admin-access"
 
+export async function GET(request: Request) {
+  const staff = await getPanelStaff()
+  if (!staff?.isAdmin) return Response.json({ error: "Acceso denegado" }, { status: 403 })
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!serviceKey) return Response.json({ error: "Historial no disponible" }, { status: 503 })
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey)
+  const campaign = new URL(request.url).searchParams.get("campaign")
+  if (campaign) {
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(campaign)) {
+      return Response.json({ error: "Campaña inválida" }, { status: 400 })
+    }
+    const { data, error, count } = await supabase.from("marketing_push_opens")
+      .select("user_id,opened_at,users(first_name,last_name,email)", { count: "exact" })
+      .eq("campaign_id", campaign).order("opened_at", { ascending: false }).order("user_id").limit(100)
+    if (error) return Response.json({ error: "No se pudo cargar la actividad" }, { status: 500 })
+    return Response.json({ opens: data, count }, { headers: { "Cache-Control": "no-store" } })
+  }
+  const { data, error } = await supabase.from("marketing_push_campaigns")
+    .select("id,title,created_at,recipients,accepted,rejected,unconfirmed,marketing_push_opens(count)")
+    .order("created_at", { ascending: false }).limit(30)
+  if (error) return Response.json({ error: "No se pudo cargar el historial" }, { status: 500 })
+  return Response.json({ campaigns: data }, { headers: { "Cache-Control": "no-store" } })
+}
+
 export async function POST(request: Request) {
   const staff = await getPanelStaff()
   if (!staff?.isAdmin) return Response.json({ error: "Acceso denegado" }, { status: 403 })
@@ -36,6 +60,10 @@ export async function POST(request: Request) {
   }
 
   const audience = [...tokens]
+  if (!audience.length) return Response.json({ recipients: 0, accepted: 0, rejected: 0, unconfirmed: 0 })
+  const { data: campaign, error: campaignError } = await supabase.from("marketing_push_campaigns")
+    .insert({ title, body, recipients: audience.length }).select("id").single()
+  if (campaignError) return Response.json({ error: "No se pudo guardar la campaña. No se realizó el envío." }, { status: 500 })
   let accepted = 0
   let rejected = 0
   let unconfirmed = 0
@@ -49,7 +77,10 @@ export async function POST(request: Request) {
           "Content-Type": "application/json",
           ...(pushAccessToken ? { Authorization: "Bearer " + pushAccessToken } : {}),
         },
-        body: JSON.stringify(batch.map(to => ({ to, title, body, sound: "default", channelId: "default" }))),
+        body: JSON.stringify(batch.map(to => ({
+          to, title, body, sound: "default", channelId: "default",
+          data: { marketing_campaign_id: campaign.id },
+        }))),
         signal: AbortSignal.timeout(10_000),
       })
       if (!response.ok) {
@@ -70,5 +101,7 @@ export async function POST(request: Request) {
     if (offset + 100 < audience.length) await new Promise(resolve => setTimeout(resolve, 200))
   }
 
-  return Response.json({ recipients: audience.length, accepted, rejected, unconfirmed })
+  const { error: totalsError } = await supabase.from("marketing_push_campaigns")
+    .update({ accepted, rejected, unconfirmed }).eq("id", campaign.id)
+  return Response.json({ recipients: audience.length, accepted, rejected, unconfirmed, totalsSaved: !totalsError })
 }

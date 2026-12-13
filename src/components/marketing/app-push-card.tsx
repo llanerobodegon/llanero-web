@@ -8,11 +8,52 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
+type Campaign = {
+  id: string
+  title: string
+  created_at: string
+  accepted: number | null
+  marketing_push_opens: { count: number }[]
+}
+
+type PushActivity = {
+  count: number
+  opens: {
+    user_id: string
+    opened_at: string
+    users: { first_name: string | null; last_name: string | null; email: string | null } | null
+  }[]
+}
+
 export function AppPushCard() {
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
   const [sending, setSending] = useState(false)
   const [feedback, setFeedback] = useState("")
+  const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
+  const [activity, setActivity] = useState<PushActivity | null>(null)
+  const [selected, setSelected] = useState("")
+  const [historyError, setHistoryError] = useState("")
+  const [loadingHistory, setLoadingHistory] = useState(false)
+
+  async function loadHistory(campaign = "") {
+    setLoadingHistory(true)
+    setHistoryError("")
+    setSelected(campaign)
+    setActivity(null)
+    try {
+      const url = campaign ? `/api/marketing/app-push?campaign=${encodeURIComponent(campaign)}` : "/api/marketing/app-push"
+      const response = await fetch(url, { cache: "no-store" })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error)
+      if (campaign) setActivity(result)
+      else setCampaigns(result.campaigns)
+    } catch (error) {
+      setHistoryError(error instanceof Error ? error.message : "No se pudo cargar el historial.")
+    } finally {
+      setLoadingHistory(false)
+    }
+  }
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -38,6 +79,10 @@ export function AppPushCard() {
         setTitle("")
         setBody("")
       }
+      if (result.totalsSaved === false) {
+        setFeedback(previous => previous + " El historial no pudo guardar los resultados de Expo.")
+      }
+      if (campaigns !== null && result.recipients > 0) await loadHistory()
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : "No se pudo comprobar el resultado del envío.")
     } finally {
@@ -65,6 +110,39 @@ export function AppPushCard() {
           </Button>
           {feedback && <p className="text-sm text-muted-foreground" role="status">{feedback}</p>}
         </form>
+        <section className="mt-6 space-y-3 border-t pt-4" aria-label="Historial de campañas">
+          <Button type="button" variant="outline" disabled={loadingHistory || sending} onClick={() => loadHistory()}>
+            {loadingHistory ? "Cargando…" : campaigns ? "Actualizar historial" : "Ver historial de campañas"}
+          </Button>
+          {historyError && <p role="alert" className="text-sm text-destructive">{historyError}</p>}
+          {campaigns && (
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Últimas 30 campañas. Los toques representan clientes identificados que abrieron el aviso.</p>
+              {campaigns.length === 0 && <p className="text-sm">Todavía no hay campañas registradas.</p>}
+              {campaigns.map(campaign => (
+                <div key={campaign.id} className="space-y-2 rounded-md border p-3">
+                  <p className="font-medium">{campaign.title}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(campaign.created_at).toLocaleString("es-VE")} · {campaign.accepted === null ? "Envío sin resumen" : `${campaign.accepted} aceptados por Expo`} · {campaign.marketing_push_opens[0]?.count ?? 0} clientes tocaron el aviso
+                  </p>
+                  <Button type="button" size="sm" variant="outline" disabled={loadingHistory || sending} onClick={() => loadHistory(campaign.id)}>Ver actividad</Button>
+                  {selected === campaign.id && activity && (
+                    <div className="space-y-1 text-sm">
+                      {activity.count === 0 && <p>Todavía no se han registrado toques.</p>}
+                      {activity.count > activity.opens.length && <p>Mostrando los {activity.opens.length} toques más recientes de {activity.count}.</p>}
+                      {activity.opens.map(open => (
+                        <p key={open.user_id}>
+                          {[open.users?.first_name, open.users?.last_name].filter(Boolean).join(" ") || open.users?.email || "Cliente"}
+                          {" · "}{new Date(open.opened_at).toLocaleString("es-VE")}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </CardContent>
     </MarketingDisclosure>
   )
