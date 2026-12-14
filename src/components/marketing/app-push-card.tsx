@@ -8,16 +8,26 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
+const audiences = {
+  customers: "Clientes con cuenta",
+  guests: "Invitados",
+  all: "Clientes e invitados",
+} as const
+type Audience = keyof typeof audiences
+
 type Campaign = {
   id: string
   title: string
   created_at: string
   accepted: number | null
+  audience: Audience
   marketing_push_opens: { count: number }[]
+  guest_marketing_push_opens: { count: number }[]
 }
 
 type PushActivity = {
   count: number
+  guestCount: number
   opens: {
     user_id: string
     opened_at: string
@@ -28,6 +38,7 @@ type PushActivity = {
 export function AppPushCard() {
   const [title, setTitle] = useState("")
   const [body, setBody] = useState("")
+  const [audience, setAudience] = useState<Audience>("customers")
   const [sending, setSending] = useState(false)
   const [feedback, setFeedback] = useState("")
   const [campaigns, setCampaigns] = useState<Campaign[] | null>(null)
@@ -58,7 +69,7 @@ export function AppPushCard() {
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (sending || !title.trim() || !body.trim()) return
-    if (!window.confirm("¿Enviar a los clientes con notificaciones de la app activadas?")) return
+    if (!window.confirm(`¿Enviar esta campaña a «${audiences[audience]}» con notificaciones activadas?`)) return
 
     setSending(true)
     setFeedback("")
@@ -66,7 +77,7 @@ export function AppPushCard() {
       const response = await fetch("/api/marketing/app-push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, body }),
+        body: JSON.stringify({ title, body, audience }),
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "No se pudo completar el envío")
@@ -93,10 +104,18 @@ export function AppPushCard() {
   return (
     <MarketingDisclosure
       title="Notificación push"
-      description="Envía un mensaje a los clientes con notificaciones activadas, incluidas versiones anteriores de la app."
+      description="Envía novedades a clientes o invitados que activaron las notificaciones."
     >
       <CardContent>
         <form className="space-y-4" onSubmit={send}>
+          <div className="space-y-2">
+            <Label htmlFor="app-push-audience">Público</Label>
+            <select id="app-push-audience" value={audience} disabled={sending}
+              className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
+              onChange={event => setAudience(event.target.value as Audience)}>
+              {Object.entries(audiences).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
           <div className="space-y-2">
             <Label htmlFor="app-push-title">Título</Label>
             <Input id="app-push-title" value={title} onChange={event => setTitle(event.target.value)} maxLength={80} required disabled={sending} />
@@ -117,18 +136,19 @@ export function AppPushCard() {
           {historyError && <p role="alert" className="text-sm text-destructive">{historyError}</p>}
           {campaigns && (
             <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">Últimas 30 campañas. Los toques representan clientes identificados que abrieron el aviso.</p>
+              <p className="text-sm text-muted-foreground">Últimas 30 campañas. La actividad de invitados se cuenta por dispositivo.</p>
               {campaigns.length === 0 && <p className="text-sm">Todavía no hay campañas registradas.</p>}
               {campaigns.map(campaign => (
                 <div key={campaign.id} className="space-y-2 rounded-md border p-3">
                   <p className="font-medium">{campaign.title}</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(campaign.created_at).toLocaleString("es-VE")} · {campaign.accepted === null ? "Envío sin resumen" : `${campaign.accepted} aceptados por Expo`} · {campaign.marketing_push_opens[0]?.count ?? 0} clientes tocaron el aviso
+                    {new Date(campaign.created_at).toLocaleString("es-VE")} · {audiences[campaign.audience]} · {campaign.accepted === null ? "Envío sin resumen" : `${campaign.accepted} aceptados por Expo`} · {campaign.marketing_push_opens[0]?.count ?? 0} clientes y {campaign.guest_marketing_push_opens[0]?.count ?? 0} invitados tocaron el aviso
                   </p>
                   <Button type="button" size="sm" variant="outline" disabled={loadingHistory || sending} onClick={() => loadHistory(campaign.id)}>Ver actividad</Button>
                   {selected === campaign.id && activity && (
                     <div className="space-y-1 text-sm">
-                      {activity.count === 0 && <p>Todavía no se han registrado toques.</p>}
+                      {activity.count === 0 && activity.guestCount === 0 && <p>Todavía no se han registrado toques.</p>}
+                      {activity.guestCount > 0 && <p>Dispositivos invitados que abrieron el aviso: {activity.guestCount}</p>}
                       {activity.count > activity.opens.length && <p>Mostrando los {activity.opens.length} toques más recientes de {activity.count}.</p>}
                       {activity.opens.map(open => (
                         <p key={open.user_id}>
