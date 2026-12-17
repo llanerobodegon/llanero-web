@@ -1,6 +1,7 @@
 "use client"
 
 import { ColumnDef } from "@tanstack/react-table"
+import Image from "next/image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -31,11 +32,15 @@ export function getColumns({ onEdit, onDelete, onViewProducts, deliveryRates }: 
       header: "Nombre",
       cell: ({ row }) => {
         const name = row.getValue("name") as string
-        const address = row.original.address
+        const { address, logoUrl } = row.original
         return (
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">
-              <Store className="h-4 w-4 text-primary" />
+            <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10">
+              {logoUrl ? (
+                <Image src={logoUrl} alt="" fill sizes="36px" className="bg-white object-contain" />
+              ) : (
+                <Store className="h-4 w-4 text-primary" />
+              )}
             </div>
             <div className="flex flex-col">
               <span className="font-medium">{name}</span>
