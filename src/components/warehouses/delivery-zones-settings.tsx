@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
+import { DeliveryGeoJsonImport } from "./delivery-geojson-import"
 
 type Zone = { name: string; enabled?: boolean; excluded: boolean; price: number; points: number[][] }
 type Configuration = { preferred_mode: "fixed" | "zones"; zones: Zone[] }
@@ -119,6 +120,10 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
           <Textarea id={`zone-polygon-${index}`} value={geometry[index]} rows={3} maxLength={6000}
             className="field-sizing-fixed h-16 resize-y overflow-y-auto leading-4"
             onChange={event => setGeometry(current => current.map((text, i) => i === index ? event.target.value : text))} />
+          <DeliveryGeoJsonImport zoneName={zone.name} onImport={contour => {
+            setGeometry(current => current.map((text, i) => i === index ? contour : text))
+            setMessage("Contorno cargado. Prueba una ubicación y guarda la configuración para aplicarlo.")
+          }} />
           <Button type="button" variant="ghost" onClick={() => {
             setConfig({ ...config, zones: config.zones.filter((_, i) => i !== index) })
             setGeometry(current => current.filter((_, i) => i !== index))
