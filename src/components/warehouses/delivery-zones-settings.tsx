@@ -117,6 +117,7 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
           </>}
           <Label htmlFor={`zone-polygon-${index}`}>Contorno · latitud, longitud por línea</Label>
           <Textarea id={`zone-polygon-${index}`} value={geometry[index]} rows={3} maxLength={6000}
+            className="field-sizing-fixed h-16 resize-y overflow-y-auto leading-4"
             onChange={event => setGeometry(current => current.map((text, i) => i === index ? event.target.value : text))} />
           <Button type="button" variant="ghost" onClick={() => {
             setConfig({ ...config, zones: config.zones.filter((_, i) => i !== index) })
