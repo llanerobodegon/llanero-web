@@ -1,6 +1,7 @@
 "use client"
 
 import Image from "next/image"
+import { X } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -153,15 +154,26 @@ export function HomePopupCard() {
             <div className="space-y-2">
               <Label htmlFor="home-popup-image">Imagen</Label>
               {(preview || draft.imageUrl) && (
-                <Image src={preview || draft.imageUrl} alt="Vista previa del aviso" unoptimized width={128} height={128} className="rounded-md object-contain" />
+                <div className="relative w-fit">
+                  <Image src={preview || draft.imageUrl} alt="Vista previa del aviso" unoptimized width={128} height={128} className="rounded-md object-contain" />
+                  <Button type="button" variant="destructive" size="icon-sm" className="absolute right-1 top-1 rounded-full"
+                    aria-label="Quitar imagen del aviso" title="Quitar imagen" disabled={saving}
+                    onClick={() => {
+                      setImage(null)
+                      setPreview("")
+                      setDraft(current => current && { ...current, imageUrl: "" })
+                    }}>
+                    <X aria-hidden="true" />
+                  </Button>
+                </div>
               )}
               <Input id="home-popup-image" type="file" className="max-w-sm" accept="image/jpeg,image/webp,image/png"
                 onChange={(event) => { chooseImage(event.target.files?.[0]); event.target.value = "" }} />
               <p className="text-sm text-muted-foreground">Recomendado 1080 × 1080 px. JPG, WEBP o PNG.</p>
-              {(preview || draft.imageUrl) && (
-                <Button variant="ghost" size="sm" onClick={() => { setImage(null); setPreview(""); setDraft({ ...draft, imageUrl: "" }) }}>
-                  Quitar imagen
-                </Button>
+              {saved?.imageUrl && !preview && !draft.imageUrl && (
+                <p role="status" className="text-sm text-muted-foreground">
+                  Pulsa «Guardar aviso» para retirar la imagen en la app.
+                </p>
               )}
             </div>
             {homePopupButtonFields.map(({ enabled, text, url }, index) => (
