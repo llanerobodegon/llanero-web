@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -73,7 +74,9 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
         warehouse_id: warehouseId, preferred_mode: config.preferred_mode, zones,
       })
       if (error) throw new Error("No se pudo guardar. Revisa los precios y configura una zona atendida para seleccionar el modo por zonas.")
-      setMessage("Configuración guardada para el piloto.")
+      const confirmation = "Configuración de delivery guardada."
+      setMessage(confirmation)
+      toast.success(confirmation)
     })().catch(error => {
       setMessage(error instanceof Error ? error.message : "No se pudo completar la operación.")
     }).finally(() => setWorking(false))
