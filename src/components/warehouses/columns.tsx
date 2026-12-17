@@ -9,16 +9,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { MoreVertical, Package, Store, Pencil, Trash2, DollarSign } from "lucide-react"
+import { MoreVertical, Package, Store, Pencil, Trash2 } from "lucide-react"
 import { WarehouseWithProductCount } from "@/src/viewmodels/useWarehousesViewModel"
+
+const deliveryAmount = new Intl.NumberFormat("es-VE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 
 interface ColumnsProps {
   onEdit: (warehouse: WarehouseWithProductCount) => void
   onDelete: (warehouse: WarehouseWithProductCount) => void
   onViewProducts: (warehouse: WarehouseWithProductCount) => void
+  deliveryRates: Record<string, number[]>
 }
 
-export function getColumns({ onEdit, onDelete, onViewProducts }: ColumnsProps): ColumnDef<WarehouseWithProductCount>[] {
+export function getColumns({ onEdit, onDelete, onViewProducts, deliveryRates }: ColumnsProps): ColumnDef<WarehouseWithProductCount>[] {
   return [
     {
       accessorKey: "name",
@@ -62,12 +68,29 @@ export function getColumns({ onEdit, onDelete, onViewProducts }: ColumnsProps): 
       accessorKey: "deliveryFee",
       header: "Delivery",
       cell: ({ row }) => {
-        const fee = row.original.deliveryFee
+        const { id, deliveryFee, returnDeliveryFee } = row.original
+        const rates = deliveryRates[id]
+        const lines: { label: string; price: number | string }[] = rates?.length === 2
+          ? [
+              { label: "Delivery corto", price: rates[0] },
+              { label: "Delivery largo", price: rates[1] },
+            ]
+          : rates?.length
+            ? [{ label: "Por zonas", price: rates.map(rate => deliveryAmount.format(rate)).join(" / ") }]
+            : [{ label: "Tarifa fija", price: deliveryFee }]
+        if (returnDeliveryFee > 0) lines.push({ label: "Retorno de caja", price: returnDeliveryFee })
+
         return (
-          <div className="flex items-center gap-1 text-sm">
-            <DollarSign className="h-3.5 w-3.5 text-muted-foreground" />
-            <span>{fee.toFixed(2)}</span>
-          </div>
+          <dl className="grid w-fit grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap text-xs">
+            {lines.map(({ label, price }) => (
+              <div className="contents" key={label}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="text-right font-medium tabular-nums">
+                  US$ {typeof price === "number" ? deliveryAmount.format(price) : price}
+                </dd>
+              </div>
+            ))}
+          </dl>
         )
       },
     },

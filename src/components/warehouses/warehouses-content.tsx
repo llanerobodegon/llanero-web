@@ -51,6 +51,13 @@ import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"]
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 
+import { createClient } from "@/lib/supabase/client"
+
+type DeliveryRateRow = {
+  warehouse_id: string
+  zones: { enabled?: boolean; excluded: boolean; price: number }[]
+}
+
 export function WarehousesContent({ canConfigureDelivery }: { canConfigureDelivery: boolean }) {
   const {
     warehouses,
@@ -70,6 +77,33 @@ export function WarehousesContent({ canConfigureDelivery }: { canConfigureDelive
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [editingWarehouse, setEditingWarehouse] = useState<WarehouseWithProductCount | null>(null)
+
+  const [deliveryRates, setDeliveryRates] = useState<Record<string, number[]>>({})
+
+  useEffect(() => {
+    if (!canConfigureDelivery || isDrawerOpen || !warehouses.length) return
+    let active = true
+    void createClient().from("warehouse_delivery_zones")
+      .select("warehouse_id,zones")
+      .in("warehouse_id", warehouses.map(warehouse => warehouse.id))
+      .eq("preferred_mode", "zones")
+      .eq("checkout_enabled", true)
+      .returns<DeliveryRateRow[]>()
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          setDeliveryRates({})
+          return
+        }
+        setDeliveryRates(Object.fromEntries((data ?? []).map(({ warehouse_id, zones }) => {
+          const prices = zones
+            .filter(zone => zone.enabled !== false && !zone.excluded && Number.isFinite(zone.price))
+            .map(zone => zone.price)
+          return [warehouse_id, [...new Set(prices)].sort((a, b) => a - b)]
+        })))
+      })
+    return () => { active = false }
+  }, [canConfigureDelivery, isDrawerOpen, warehouses])
 
   // Form state
   const [name, setName] = useState("")
@@ -309,8 +343,9 @@ export function WarehousesContent({ canConfigureDelivery }: { canConfigureDelive
         onEdit: openEditDrawer,
         onDelete: handleDeleteClick,
         onViewProducts: handleViewProducts,
+        deliveryRates,
       }),
-    [handleViewProducts]
+    [deliveryRates, handleViewProducts]
   )
 
   if (isLoading) {
