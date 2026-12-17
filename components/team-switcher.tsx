@@ -1,6 +1,7 @@
 "use client"
 
 import { Check, ChevronsUpDown, Store, LayoutGrid } from "lucide-react"
+import Image from "next/image"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 
 import {
@@ -43,10 +44,14 @@ export function TeamSwitcher() {
     )
   }
 
+  const warehouseDetails = warehouses.find(warehouse => warehouse.id === selectedWarehouse?.id) ?? selectedWarehouse
+  const logoUrl = warehouseDetails?.logoUrl
   const currentWarehouse = (
     <>
-      <div className="bg-sidebar-primary text-sidebar-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-        {selectedWarehouse ? <Store className="size-4" /> : <LayoutGrid className="size-4" />}
+      <div className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+        {logoUrl ? (
+          <Image src={logoUrl} alt="" fill sizes="32px" className="bg-white object-contain" />
+        ) : selectedWarehouse ? <Store className="size-4" /> : <LayoutGrid className="size-4" />}
       </div>
       <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">{selectedWarehouse?.name || "Todos los bodegones"}</span>
