@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { DataTable } from "@/src/components/warehouses/data-table"
 import { getColumns } from "@/src/components/warehouses/columns"
+import { DeliveryZonesSettings } from "@/src/components/warehouses/delivery-zones-settings"
 import { WarehousesSkeleton } from "@/src/components/warehouses/warehouses-skeleton"
 import { EmptyState } from "@/components/empty-state"
 import {
@@ -50,7 +51,7 @@ import { useWarehouseContext } from "@/src/contexts/warehouse-context"
 const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"]
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 
-export function WarehousesContent() {
+export function WarehousesContent({ canConfigureDelivery }: { canConfigureDelivery: boolean }) {
   const {
     warehouses,
     isLoading,
@@ -521,6 +522,10 @@ export function WarehousesContent() {
                   Se cobra una vez por pedido con delivery si incluye productos con devolución de caja.
                 </p>
               </div>
+
+              {canConfigureDelivery && editingWarehouse && isDrawerOpen && (
+                <DeliveryZonesSettings key={editingWarehouse.id} warehouseId={editingWarehouse.id} />
+              )}
 
               <div className="space-y-2">
                 <Label>Logo</Label>
