@@ -70,15 +70,28 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
           : match ? `${match.name} · Solo retiro` : "Fuera de cobertura · Solo retiro")
         return
       }
-      const { error } = await supabase.from("warehouse_delivery_zones").upsert({
+      const { data: saved, error } = await supabase.from("warehouse_delivery_zones").upsert({
         warehouse_id: warehouseId, preferred_mode: config.preferred_mode, zones,
-      })
+      }).select("preferred_mode,zones").single<Configuration>()
       if (error) throw new Error("No se pudo guardar. Revisa los precios y configura una zona atendida para seleccionar el modo por zonas.")
-      const confirmation = "Configuración de delivery guardada."
+      if (!saved || saved.zones.length !== zones.length || zones.some((zone, index) =>
+        saved.zones[index].name !== zone.name || JSON.stringify(saved.zones[index].points) !== JSON.stringify(zone.points),
+      )) {
+        throw new Error("No se pudo confirmar el contorno guardado. Vuelve a abrir la zona antes de repetir el guardado.")
+      }
+      const updatedContours = zones
+        .filter((zone, index) => JSON.stringify(zone.points) !== JSON.stringify(config.zones[index].points))
+        .map(zone => `${zone.name} (${zone.points.length} puntos)`)
+      setConfig(saved)
+      const confirmation = updatedContours.length
+        ? `Contorno guardado: ${updatedContours.join(", ")}.`
+        : "Configuración de delivery guardada."
       setMessage(confirmation)
       toast.success(confirmation)
     })().catch(error => {
-      setMessage(error instanceof Error ? error.message : "No se pudo completar la operación.")
+      const message = error instanceof Error ? error.message : "No se pudo completar la operación."
+      setMessage(message)
+      if (!preview) toast.error(message)
     }).finally(() => setWorking(false))
   }
 
@@ -125,7 +138,9 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
             onChange={event => setGeometry(current => current.map((text, i) => i === index ? event.target.value : text))} />
           <DeliveryGeoJsonImport zoneName={zone.name} onImport={contour => {
             setGeometry(current => current.map((text, i) => i === index ? contour : text))
-            setMessage("Contorno cargado. Prueba una ubicación y guarda la configuración para aplicarlo.")
+            const confirmation = `Contorno cargado en ${zone.name.trim() || `zona ${index + 1}`}. Pulsa «Guardar configuración de delivery» para aplicarlo.`
+            setMessage(confirmation)
+            toast.info(confirmation)
           }} />
           <Button type="button" variant="ghost" onClick={() => {
             setConfig({ ...config, zones: config.zones.filter((_, i) => i !== index) })
