@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
 
-type Zone = { name: string; excluded: boolean; price: number; points: number[][] }
+type Zone = { name: string; enabled?: boolean; excluded: boolean; price: number; points: number[][] }
 type Configuration = { preferred_mode: "fixed" | "zones"; zones: Zone[] }
 type Match = { name: string; excluded: boolean; price: number | null }
 
@@ -42,6 +42,7 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
     void (async () => {
       const zones = config.zones.map((zone, index) => ({
         ...zone,
+        enabled: zone.enabled !== false,
         name: zone.name.trim(),
         points: geometry[index].split("\n").filter(line => line.trim()).map(parsePoint),
       }))
@@ -97,9 +98,14 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
         <Label htmlFor="warehouse-zone-mode">Preparar modo por zonas</Label>
       </div>
       <p className="text-sm text-muted-foreground">Configuración de prueba. El cobro actual usa la tarifa fija hasta conectar el piloto con el pago.</p>
-      <p className="text-sm text-muted-foreground">Las exclusiones tienen prioridad. Entre zonas atendidas superpuestas se aplica la primera de la lista.</p>
+      <p className="text-sm text-muted-foreground">Las zonas pausadas conservan sus datos. Entre las zonas activas, las exclusiones tienen prioridad y los empates se resuelven por el orden de la lista.</p>
       {config.zones.map((zone, index) => (
         <div className="space-y-2 rounded-md border p-3" key={index}>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor={`zone-enabled-${index}`}>{zone.enabled === false ? "Zona pausada" : "Zona activa"}</Label>
+            <Switch id={`zone-enabled-${index}`} aria-label={`Activar zona ${zone.name || index + 1}`}
+              checked={zone.enabled !== false} onCheckedChange={enabled => editZone(index, { enabled })} />
+          </div>
           <Label htmlFor={`zone-name-${index}`}>Nombre de la zona</Label>
           <Input id={`zone-name-${index}`} maxLength={80} value={zone.name} onChange={event => editZone(index, { name: event.target.value })} />
           <Label className="flex gap-2"><input type="checkbox" checked={zone.excluded}
@@ -119,7 +125,7 @@ export function DeliveryZonesSettings({ warehouseId }: { warehouseId: string }) 
         </div>
       ))}
       <Button type="button" variant="outline" disabled={config.zones.length >= 50} onClick={() => {
-        setConfig({ ...config, zones: [...config.zones, { name: "", excluded: false, price: 2.5, points: [] }] })
+        setConfig({ ...config, zones: [...config.zones, { name: "", enabled: true, excluded: false, price: 2.5, points: [] }] })
         setGeometry(current => [...current, ""])
       }}>Agregar zona</Button>
       <div className="space-y-2">
