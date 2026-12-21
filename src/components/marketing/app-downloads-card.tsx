@@ -5,6 +5,9 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { AppDownloads, StoreDownloads } from "@/src/models/app-downloads.model"
 
+const playStatistics = "https://play.google.com/console/developers/7169719134340482065/app/4975662714802158144/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CVE%2CUS%2CCL%2CCO&tab=APP_STATISTICS"
+const googlePlayReport = "https://accounts.google.com/AccountChooser?continue=" + encodeURIComponent(playStatistics)
+
 const number = new Intl.NumberFormat("es-VE")
 const day = new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" })
 const updated = new Intl.DateTimeFormat("es-VE", {
@@ -33,11 +36,11 @@ function StoreSummary({ name, metric, store, dates }: {
             El panel aún no está conectado a esta tienda. Consulta las cifras en{" "}
             <a
               className="font-medium text-foreground underline underline-offset-4"
-              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : "https://play.google.com/console/u/0/developers/7169719134340482065/app/4975662714802158144/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CVE%2CUS%2CCL%2CCO&tab=APP_STATISTICS"}
+              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : googlePlayReport}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {name === "iOS" ? "App Store Connect → Analytics" : "Google Play Console → Estadísticas"}
+              {name === "iOS" ? "App Store Connect → Analytics" : "Elegir cuenta de Google → Estadísticas de Llanero"}
             </a>.
           </>
         )}
