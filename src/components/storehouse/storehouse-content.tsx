@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useMemo, useRef } from "react"
+import { useState, useMemo, useRef, useCallback } from "react"
+import { useCurrentBcv } from "@/components/use-bcv-rates"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Package, Search, Filter, Plus, MoreVertical, Download, Upload, FileSpreadsheet, Loader2, Trash2, X, DollarSign, Power, PackageCheck, PackageX } from "lucide-react"
@@ -242,7 +243,7 @@ export function StorehouseContent() {
             })
             createdCount++
           }
-        } catch (err) {
+        } catch {
           errors.push({ row: rowNumber, error: existingProduct ? "Error al actualizar el producto" : "Error al crear el producto" })
         }
       }
@@ -336,9 +337,9 @@ export function StorehouseContent() {
     }))
   }, [products])
 
-  const handleEditClick = (item: ProductItem) => {
+  const handleEditClick = useCallback((item: ProductItem) => {
     router.push(`/admin/stock/${item.id}/edit`)
-  }
+  }, [router])
 
   const handleDeleteClick = (item: ProductItem) => {
     setItemToDelete(item)
@@ -485,14 +486,16 @@ export function StorehouseContent() {
     }
   }
 
+  const bcvRate = useCurrentBcv()
   const columns = useMemo(
     () =>
       getColumns({
         onEdit: handleEditClick,
         onDelete: handleDeleteClick,
         showStatus: false,
+        bcvRate,
       }),
-    []
+    [bcvRate, handleEditClick]
   )
 
   if (error) {
