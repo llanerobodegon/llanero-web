@@ -1,7 +1,6 @@
 "use client"
 
 import { createClient } from "@/lib/supabase/client"
-import { PaginationParams, PaginatedResponse } from "@/src/types/pagination"
 
 const supabase = createClient()
 
@@ -10,125 +9,62 @@ export interface Customer {
   firstName: string
   lastName: string
   email: string
+  phone: string
   createdAt: string
+  version: string
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapRowToCustomer(row: any): Customer {
-  return {
-    id: row.id,
-    firstName: row.first_name || "",
-    lastName: row.last_name || "",
-    email: row.email,
-    createdAt: row.created_at,
-  }
+export type CustomerFilter = { warehouse: string | null; search: string; archived: boolean }
+export type ExportedCustomer = Pick<Customer,"id" | "version">
+
+async function list(filter: CustomerFilter, offset: number, limit: number) {
+  const { data, error } = await supabase.rpc("customer_directory", {
+    p_warehouse: filter.warehouse, p_search: filter.search, p_archive: filter.archived,
+    p_offset: offset, p_limit: limit,
+  })
+  if (error || !Array.isArray(data?.data)) throw new Error("No se pudo consultar la lista de clientes.")
+  return data as { data: Customer[]; totalCount: number }
 }
 
-class CustomersService {
-  private async getCustomerRoleId(): Promise<number | null> {
-    const { data } = await supabase
-      .from("roles")
-      .select("id")
-      .eq("name", "customer")
-      .single()
-
-    return data?.id || null
+async function exportExcel(filter: CustomerFilter) {
+  // Un solo conjunto de resultados evita saltos entre páginas si hay registros nuevos.
+  const { data, totalCount } = await list(filter, 0, 0)
+  if (!totalCount || data.length !== totalCount) throw new Error("Exportación incompleta")
+  const { Workbook } = await import("exceljs")
+  const workbook = new Workbook()
+  const sheet = workbook.addWorksheet("Clientes", { views: [{ state: "frozen", ySplit: 1 }] })
+  sheet.columns = [
+    { header: "Nombre", width: 36 }, { header: "Correo", width: 44 },
+    { header: "Teléfono", width: 21 }, { header: "Fecha de registro", width: 24 },
+  ]
+  sheet.getColumn(3).numFmt = "@"
+  const date = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", dateStyle: "short" })
+  for (const c of data) {
+    sheet.addRow([getFullName(c), c.email, c.phone, date.format(new Date(c.createdAt))])
   }
-
-  async getPaginated(
-    params: PaginationParams,
-    filters?: { warehouseId?: string }
-  ): Promise<PaginatedResponse<Customer>> {
-    const { page, pageSize } = params
-    const from = (page - 1) * pageSize
-    const to = from + pageSize - 1
-
-    const customerRoleId = await this.getCustomerRoleId()
-
-    if (!customerRoleId) {
-      return {
-        data: [],
-        totalCount: 0,
-        page,
-        pageSize,
-        totalPages: 0,
-      }
-    }
-
-    // If filtering by warehouse, get customer IDs who ordered from that warehouse
-    let customerIdsInWarehouse: string[] | null = null
-    if (filters?.warehouseId) {
-      const { data: warehouseOrders } = await supabase
-        .from("orders")
-        .select("user_id")
-        .eq("warehouse_id", filters.warehouseId)
-
-      // Get unique user IDs
-      const uniqueUserIds = [...new Set((warehouseOrders || []).map((o) => o.user_id))]
-      customerIdsInWarehouse = uniqueUserIds
-
-      if (customerIdsInWarehouse.length === 0) {
-        return {
-          data: [],
-          totalCount: 0,
-          page,
-          pageSize,
-          totalPages: 0,
-        }
-      }
-    }
-
-    // Build count query
-    let countQuery = supabase
-      .from("users")
-      .select("*", { count: "exact", head: true })
-      .eq("role_id", customerRoleId)
-
-    if (customerIdsInWarehouse) {
-      countQuery = countQuery.in("id", customerIdsInWarehouse)
-    }
-
-    const { count: totalCount, error: countError } = await countQuery
-
-    if (countError) {
-      console.error("Error counting customers:", countError)
-      throw new Error("Failed to count customers")
-    }
-
-    // Build data query
-    let dataQuery = supabase
-      .from("users")
-      .select("id, first_name, last_name, email, created_at")
-      .eq("role_id", customerRoleId)
-      .order("created_at", { ascending: false })
-      .range(from, to)
-
-    if (customerIdsInWarehouse) {
-      dataQuery = dataQuery.in("id", customerIdsInWarehouse)
-    }
-
-    const { data, error } = await dataQuery
-
-    if (error) {
-      console.error("Error fetching customers:", error)
-      throw new Error("Failed to fetch customers")
-    }
-
-    const items: Customer[] = (data || []).map(mapRowToCustomer)
-
-    return {
-      data: items,
-      totalCount: totalCount || 0,
-      page,
-      pageSize,
-      totalPages: Math.ceil((totalCount || 0) / pageSize),
-    }
-  }
+  sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } }
+  sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF790020" } }
+  sheet.autoFilter = "A1:D1"
+  const link = document.createElement("a")
+  link.download = "clientes-" + (filter.archived ? "archivados-" : "") + new Date().toISOString().replace(/[:.]/g,"-") + ".xlsx"
+  link.href = URL.createObjectURL(new Blob([await workbook.xlsx.writeBuffer()], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  }))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  return data.map(({id, version}) => ({id, version}))
 }
 
-export const customersService = new CustomersService()
+async function archive(batch: ExportedCustomer[], confirmation: string) {
+  const { data, error } = await supabase.rpc("archive_exported_customers", {
+    p_export: batch, p_confirmation: confirmation,
+  })
+  if (error || typeof data !== "number") throw new Error("No se pudo archivar la lista.")
+  return data
+}
 
-// Helper functions for display
+export const customersService = { list, exportExcel, archive }
+
 export function getFullName(customer: Customer): string {
   return `${customer.firstName} ${customer.lastName}`.trim() || customer.email.split("@")[0]
 }
@@ -142,6 +78,7 @@ export function getInitials(customer: Customer): string {
 export function formatDate(dateString: string): string {
   const date = new Date(dateString)
   return date.toLocaleDateString("es-VE", {
+    timeZone: "America/Caracas",
     day: "2-digit",
     month: "short",
     year: "numeric",

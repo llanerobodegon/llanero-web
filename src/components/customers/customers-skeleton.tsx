@@ -19,6 +19,7 @@ export function CustomersSkeleton() {
             <TableRow className="hover:bg-transparent">
               <TableHead className="text-muted-foreground font-normal">Nombre</TableHead>
               <TableHead className="text-muted-foreground font-normal">Correo</TableHead>
+              <TableHead className="text-muted-foreground font-normal">Teléfono</TableHead>
               <TableHead className="text-muted-foreground font-normal">Fecha de Registro</TableHead>
             </TableRow>
           </TableHeader>
@@ -33,6 +34,9 @@ export function CustomersSkeleton() {
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-40" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-28" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-24" />

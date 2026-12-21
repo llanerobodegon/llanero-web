@@ -41,6 +41,13 @@ export function getColumns(): ColumnDef<Customer>[] {
       },
     },
     {
+      accessorKey: "phone",
+      header: "Teléfono",
+      cell: ({ row }) => row.original.phone
+        ? <span className="whitespace-nowrap tabular-nums">{row.original.phone}</span>
+        : <span className="text-muted-foreground">Sin registrar</span>,
+    },
+    {
       accessorKey: "createdAt",
       header: "Fecha de Registro",
       cell: ({ row }) => {
