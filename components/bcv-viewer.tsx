@@ -1,12 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { CalendarDays, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { getBcvRates } from "./bcv-data"
+import { refreshBcv, useBcvRates, type Rates } from "./use-bcv-rates"
 
-type Rates = Awaited<ReturnType<typeof getBcvRates>>
+
 const amount = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const date = new Intl.DateTimeFormat("es-VE", {
   timeZone: "UTC", weekday: "long", day: "2-digit", month: "2-digit", year: "numeric",
@@ -57,34 +57,22 @@ function PriceCalculator({ current, applied }: Pick<Rates, "current" | "applied"
 
 export function BcvViewer() {
   const [open, setOpen] = useState(false)
-  const [rates, setRates] = useState<Rates | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [retry, setRetry] = useState(0)
-
-  useEffect(() => {
-    if (!open) return
-    let active = true
-    async function refresh() {
-      setLoading(true)
-      const result = await getBcvRates().catch(() => null)
-      if (active) {
-        setRates(result)
-        setLoading(false)
-      }
-    }
-    void refresh()
-    const timer = setInterval(refresh, 60_000)
-    return () => { active = false; clearInterval(timer) }
-  }, [open, retry])
-
+  const { rates, loading } = useBcvRates()
   const { current, upcoming, applied } = rates ?? {}
   return (
-    <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value) setRates(null) }}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="cursor-pointer" aria-label="Consultar tasas del dólar BCV">
           <CalendarDays className="size-4" /> BCV
         </Button>
       </DialogTrigger>
+      <span
+        className="whitespace-nowrap text-xs font-semibold tabular-nums text-primary sm:text-sm"
+        title={current ? `Tasa vigente del BCV · ${date.format(new Date(current.day))}` : "Tasa vigente del BCV"}
+      >
+        <span className="sr-only">Tasa vigente del BCV por dólar </span>
+        {current ? amount.format(current.value) + " Bs" : loading ? "…" : "—"}
+      </span>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Dólar BCV</DialogTitle>
@@ -113,7 +101,7 @@ export function BcvViewer() {
         <PriceCalculator current={current ?? null} applied={applied ?? null} />
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           Fuente · DolarAPI
-          <Button variant="ghost" size="sm" disabled={loading} onClick={() => setRetry(n => n + 1)}>
+          <Button variant="ghost" size="sm" disabled={loading} onClick={refreshBcv}>
             <RefreshCw className={loading ? "animate-spin" : ""} /> Actualizar
           </Button>
         </div>

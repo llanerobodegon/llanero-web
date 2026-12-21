@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo, useRef, useCallback, useEffect } from "react"
-import { getBcvRates } from "@/components/bcv-data"
+import { useCurrentBcv } from "@/components/use-bcv-rates"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import Image from "next/image"
@@ -818,26 +818,7 @@ export function InventoryContent() {
     }
   }
 
-  const [bcvRate, setBcvRate] = useState<number | null>(null)
-  useEffect(() => {
-    let active = true
-    let fetching = false
-    async function refreshRate() {
-      if (fetching || document.hidden) return
-      fetching = true
-      const rates = await getBcvRates().catch(() => null)
-      if (active) setBcvRate(rates?.current?.value ?? null)
-      fetching = false
-    }
-    void refreshRate()
-    const timer = window.setInterval(refreshRate, 60_000)
-    document.addEventListener("visibilitychange", refreshRate)
-    return () => {
-      active = false
-      window.clearInterval(timer)
-      document.removeEventListener("visibilitychange", refreshRate)
-    }
-  }, [])
+  const bcvRate = useCurrentBcv()
 
   const columns = useMemo(
     () =>

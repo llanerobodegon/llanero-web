@@ -74,7 +74,7 @@ export function AdminHeader() {
 
   return (
     <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b bg-background transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-      <div className="flex min-w-0 items-center gap-2 overflow-hidden px-4">
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden px-2 sm:px-4">
         <SidebarTrigger className="-ml-1 cursor-pointer" />
         <Separator
           orientation="vertical"
@@ -105,8 +105,7 @@ export function AdminHeader() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center gap-2 px-4">
-        <BcvViewer />
+      <div className="flex shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-4">
         <Button
           type="button"
           variant="outline"
@@ -118,6 +117,7 @@ export function AdminHeader() {
         >
           <RefreshCw className="size-4" aria-hidden="true" />
         </Button>
+        <BcvViewer />
         {/* Abrir la campana no marca nada como visto: los pedidos siguen pendientes hasta
             tocarlos o usar "Limpiar". */}
         <Drawer direction="right">
