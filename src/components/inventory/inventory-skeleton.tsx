@@ -19,6 +19,7 @@ export function InventorySkeleton() {
               <TableHead className="text-muted-foreground font-normal">Bodegón</TableHead>
               <TableHead className="text-muted-foreground font-normal">Stock</TableHead>
               <TableHead className="text-muted-foreground font-normal">Precio</TableHead>
+              <TableHead className="text-muted-foreground font-normal">Precio BCV</TableHead>
               <TableHead className="text-muted-foreground font-normal">Estado</TableHead>
               <TableHead></TableHead>
             </TableRow>
@@ -46,6 +47,9 @@ export function InventorySkeleton() {
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-16" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-4 w-24" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-6 w-24 rounded-full" />

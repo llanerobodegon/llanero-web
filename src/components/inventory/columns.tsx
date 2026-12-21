@@ -32,13 +32,16 @@ export interface ProductItem {
   } | null
 }
 
+const bolivars = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 interface ColumnsProps {
+  bcvRate?: number | null
   onEdit: (item: ProductItem) => void
   onDelete: (item: ProductItem) => void
   showStatus?: boolean
 }
 
-export function getColumns({ onEdit, onDelete, showStatus = true }: ColumnsProps): ColumnDef<ProductItem>[] {
+export function getColumns({ onEdit, onDelete, bcvRate, showStatus = true }: ColumnsProps): ColumnDef<ProductItem>[] {
   return [
     {
       id: "select",
@@ -130,6 +133,15 @@ export function getColumns({ onEdit, onDelete, showStatus = true }: ColumnsProps
         return <span className="font-medium">${price.toFixed(2)}</span>
       },
     },
+    ...(bcvRate === undefined ? [] : [{
+      id: "priceBcv",
+      header: "Precio BCV",
+      cell: ({ row }: { row: { original: ProductItem } }) => bcvRate === null
+        ? <span className="text-muted-foreground" title="Tasa BCV no disponible">—</span>
+        : <span className="whitespace-nowrap font-medium tabular-nums" title={`1 USD = ${bcvRate.toLocaleString("es-VE", { maximumFractionDigits: 10 })} Bs`}>
+            {bolivars.format(row.original.price * bcvRate)} Bs
+          </span>,
+    }]),
     ...(showStatus ? [{
       accessorKey: "isActive",
       header: "Estado",

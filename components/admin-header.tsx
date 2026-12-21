@@ -107,6 +107,17 @@ export function AdminHeader() {
       </div>
       <div className="flex items-center gap-2 px-4">
         <BcvViewer />
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          className="shrink-0 cursor-pointer"
+          title="Recargar página (F5)"
+          aria-label="Recargar página"
+          onClick={() => window.location.reload()}
+        >
+          <RefreshCw className="size-4" aria-hidden="true" />
+        </Button>
         {/* Abrir la campana no marca nada como visto: los pedidos siguen pendientes hasta
             tocarlos o usar "Limpiar". */}
         <Drawer direction="right">
