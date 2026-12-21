@@ -33,7 +33,7 @@ function StoreSummary({ name, metric, store, dates }: {
             El panel aún no está conectado a esta tienda. Consulta las cifras en{" "}
             <a
               className="font-medium text-foreground underline underline-offset-4"
-              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : "https://play.google.com/console/"}
+              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : "https://play.google.com/console/u/0/developers/7169719134340482065/app/4975662714802158144/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CVE%2CUS%2CCL%2CCO&tab=APP_STATISTICS"}
               target="_blank"
               rel="noopener noreferrer"
             >
