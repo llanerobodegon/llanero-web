@@ -89,7 +89,14 @@ export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
           <Link href="/admin/marketing/community-manager">Community Manager</Link>
         </Button>
       )}
-      {isAdmin && <AppDownloadsCard />}
+      {isAdmin && (
+        <section className="grid gap-3">
+          <AppDownloadsCard />
+          <Button asChild variant="outline" className="justify-self-start">
+            <Link href="/admin/marketing/activity">Ver actividad de la app</Link>
+          </Button>
+        </section>
+      )}
       {isAdmin && <AppPushCard />}
       {isAdmin && <HomePopupCard />}
       {isLoading ? (

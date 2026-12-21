@@ -28,7 +28,19 @@ function StoreSummary({ name, metric, store, dates }: {
         </p>
       )}
       <p className="mt-2 text-sm text-muted-foreground">
-        {store.status === "unconfigured" && "Conexión pendiente de configurar."}
+        {store.status === "unconfigured" && (
+          <>
+            El panel aún no está conectado a esta tienda. Consulta las cifras en{" "}
+            <a
+              className="font-medium text-foreground underline underline-offset-4"
+              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : "https://play.google.com/console/"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {name === "iOS" ? "App Store Connect → Analytics" : "Google Play Console → Estadísticas"}
+            </a>.
+          </>
+        )}
         {store.status === "error" && "No se pudo consultar el reporte."}
         {store.status === "ready" && (reportedDays.length
           ? `${reportedDays.length} de ${dates.length} días con datos · Consultado ${updated.format(new Date(store.checkedAt))}`
