@@ -5,8 +5,8 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { AppDownloads, StoreDownloads } from "@/src/models/app-downloads.model"
 
-const playStatistics = "https://play.google.com/console/developers/7169719134340482065/app/4975662714802158144/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CVE%2CUS%2CCL%2CCO&tab=APP_STATISTICS"
-const googlePlayReport = "https://accounts.google.com/AccountChooser?continue=" + encodeURIComponent(playStatistics)
+const playStatistics = "https://play.google.com/console/u/0/developers/7169719134340482065/app/4975662714802158144/statistics?metrics=ACTIVE_USERS-ALL-UNIQUE-PER_INTERVAL-DAY&dimension=COUNTRY&dimensionValues=OVERALL%2CVE%2CUS%2CCL%2CCO&dateRange=2026_11_22-2026_12_19&tab=APP_STATISTICS&ctpMetric=DAU_MAU-ACQUISITION_UNSPECIFIED-COUNT_UNSPECIFIED-CALCULATION_UNSPECIFIED-DAY&ctpDateRange=2026_11_22-2026_12_19&ctpDimension=COUNTRY&ctpDimensionValue=OVERALL&ctpPeersetKey=3%3A0aabe53f40f1a86f"
+const googlePlayReport = "https://accounts.google.com/AccountChooser?continue=" + encodeURIComponent(playStatistics.replace("/u/0/", "/"))
 
 const number = new Intl.NumberFormat("es-VE")
 const day = new Intl.DateTimeFormat("es-VE", { day: "numeric", month: "short", timeZone: "UTC" })
@@ -36,12 +36,17 @@ function StoreSummary({ name, metric, store, dates }: {
             El panel aún no está conectado a esta tienda. Consulta las cifras en{" "}
             <a
               className="font-medium text-foreground underline underline-offset-4"
-              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : googlePlayReport}
+              href={name === "iOS" ? "https://appstoreconnect.apple.com/" : playStatistics}
               target="_blank"
               rel="noopener noreferrer"
             >
-              {name === "iOS" ? "App Store Connect → Analytics" : "Elegir cuenta de Google → Estadísticas de Llanero"}
+              {name === "iOS" ? "App Store Connect → Analytics" : "Estadísticas de Llanero Bodegón"}
             </a>.
+            {name === "Android" && (
+              <a className="mt-2 block underline underline-offset-4" href={googlePlayReport} target="_blank" rel="noopener noreferrer">
+                Elegir otra cuenta de Google
+              </a>
+            )}
           </>
         )}
         {store.status === "error" && "No se pudo consultar el reporte."}
