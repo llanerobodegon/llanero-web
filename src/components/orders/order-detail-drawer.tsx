@@ -154,6 +154,7 @@ export function OrderDetailDrawer({
   const [isDeleting, setIsDeleting] = useState(false)
   const [isOpeningProof, setIsOpeningProof] = useState(false)
   const [activeTab, setActiveTab] = useState("details")
+  const recoveredSale = seller && Boolean(order?.adminNotes?.match(/^Recuperado por (ventas|administración)[.]/))
   const sellerReadOnly = seller && (order?.status === "completed" || Boolean(order?.deliveredAt))
   const [status, setStatus] = useState<OrderStatus | "">("")
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "">("")
@@ -601,7 +602,7 @@ export function OrderDetailDrawer({
                     <Select
                       value={status}
                       onValueChange={(value) => setStatus(value as OrderStatus)}
-                      disabled={isSaving}
+                      disabled={isSaving || (recoveredSale && order.paymentStatus !== "verified")}
                     >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Seleccionar estado" />
@@ -619,10 +620,11 @@ export function OrderDetailDrawer({
                   {/* Payment Status */}
                   <div className="space-y-2">
                     <Label>Estado del Pago</Label>
+                    {recoveredSale && <p className="text-sm text-muted-foreground">Administración verifica el pago de este pedido recuperado.</p>}
                     <Select
                       value={paymentStatus}
                       onValueChange={(value) => setPaymentStatus(value as PaymentStatus)}
-                      disabled={isSaving}
+                      disabled={isSaving || recoveredSale}
                     >
                       <SelectTrigger className="w-full">
                         <SelectValue placeholder="Seleccionar estado de pago" />
