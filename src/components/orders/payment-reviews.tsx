@@ -1,8 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import Image from "next/image"
-import { Archive, MessageCircle, ReceiptText, RefreshCw, Send, ShoppingBag } from "lucide-react"
+import {
+  Archive,
+  ChevronRight,
+  MessageCircle,
+  ReceiptText,
+  RefreshCw,
+  Send,
+  ShoppingBag,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { getPaymentProofUrl } from "@/src/services/orders.service"
 import {
@@ -395,6 +403,8 @@ export function ReviewCard({
 }
 
 export function PaymentReviews() {
+  const [expanded, setExpanded] = useState(false)
+  const panelId = useId()
   const [items, setItems] = useState<PaymentReview[]>([])
   const [status, setStatus] = useState("Consultando comprobantes…")
   const [notice, setNotice] = useState("")
@@ -428,15 +438,31 @@ export function PaymentReviews() {
   return (
     <section className="grid min-w-0 gap-3 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold">
-            Pagos por revisar
-            {!status && (
-              <span className="rounded-md bg-amber-100 px-2 text-sm text-amber-900">{items.length}</span>
-            )}
-          </h2>
-          <p className="text-xs text-muted-foreground">Todas las sucursales</p>
-        </div>
+        <h2 className="min-w-0 flex-1">
+          <button
+            type="button"
+            className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-primary"
+            aria-expanded={expanded}
+            aria-controls={panelId}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={`size-5 shrink-0 motion-safe:transition-transform ${expanded ? "rotate-90" : ""}`}
+            />
+            <span>
+              <span className="flex flex-wrap items-center gap-2 text-base font-semibold sm:text-lg">
+                Pagos por revisar
+                {!status && (
+                  <span className="rounded-md bg-amber-100 px-2 text-sm text-amber-900">
+                    {items.length}
+                  </span>
+                )}
+              </span>
+              <span className="block text-xs font-normal text-muted-foreground">Todas las sucursales</span>
+            </span>
+          </button>
+        </h2>
         <Button
           variant="outline"
           onClick={() => {
@@ -454,17 +480,24 @@ export function PaymentReviews() {
           {status || notice}
         </p>
       )}
-      {items.map((item) => (
-        <ReviewCard
-          key={item.id}
-          item={item}
-          done={(msg) => {
-            setItems((old) => old.filter((i) => i.id !== item.id))
-            setNotice(msg)
-            void refresh()
-          }}
-        />
-      ))}
+      <div id={panelId} hidden={!expanded}>
+        <div className="grid min-w-0 gap-3">
+          {!status && !items.length && (
+            <p className="text-sm text-muted-foreground">No hay pagos pendientes de revisión.</p>
+          )}
+          {items.map((item) => (
+            <ReviewCard
+              key={item.id}
+              item={item}
+              done={(msg) => {
+                setItems((old) => old.filter((i) => i.id !== item.id))
+                setNotice(msg)
+                void refresh()
+              }}
+            />
+          ))}
+        </div>
+      </div>
     </section>
   )
 }
