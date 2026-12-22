@@ -43,3 +43,26 @@ export async function resolvePaymentReview(id: string, form: FormData, archive: 
   if (error) throw new Error(error.code === "P0001" ? error.message : "No se confirmó la operación. Actualiza antes de reintentar.")
   return data
 }
+
+export type SellerMatch = {
+  at_time: string
+  store: string
+  order_id: string | null
+  order_number: string | null
+  payment_status: string | null
+  status: string | null
+  usd: number | null
+  bs: number | null
+  suffix: string | null
+  phone_end: string | null
+  estimated: boolean
+  receipt_id: string | null
+}
+
+export async function lookupSellerPayments(term: string): Promise<SellerMatch[]> {
+  const {data,error} = await createClient().rpc("seller_payment_lookup", {p_search: term})
+  if (error || !Array.isArray(data)) {
+    throw new Error(error?.code === "P0001" ? error.message : "No se pudo consultar el pago. Vuelve a intentarlo.")
+  }
+  return data
+}

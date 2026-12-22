@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTable } from "@/src/components/orders/data-table"
+import { SellerPaymentLookup } from "./seller-payment-lookup"
 import { PaymentReviews } from "./payment-reviews"
 import { getColumns } from "@/src/components/orders/columns"
 import { OrdersSkeleton } from "@/src/components/orders/orders-skeleton"
@@ -219,6 +220,7 @@ export function OrdersContent({ initialOrderId, seller, admin }: { initialOrderI
       </div>
 
       {admin && <PaymentReviews />}
+      {seller && <SellerPaymentLookup />}
 
       {/* Status Cards */}
       <div className="flex flex-wrap gap-2">
