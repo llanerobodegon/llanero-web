@@ -14,5 +14,5 @@ export default async function OrdersPage({ searchParams }: {
   const [{ pedido }, staff] = await Promise.all([searchParams, getPanelStaff()])
   if (!staff) redirect("/auth")
   const orderId = parseAdminOrderId(pedido)
-  return <OrdersContent key={orderId} initialOrderId={orderId} seller={staff.role === "seller"} />
+  return <OrdersContent admin={staff.isAdmin} key={orderId} initialOrderId={orderId} seller={staff.role === "seller"} />
 }

@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { DataTable } from "@/src/components/orders/data-table"
+import { PaymentReviews } from "./payment-reviews"
 import { getColumns } from "@/src/components/orders/columns"
 import { OrdersSkeleton } from "@/src/components/orders/orders-skeleton"
 import { OrderDetailDrawer } from "@/src/components/orders/order-detail-drawer"
@@ -45,7 +46,7 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
   "cancelled",
 ]
 
-export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: string; seller: boolean }) {
+export function OrdersContent({ initialOrderId, seller, admin }: { initialOrderId?: string; seller: boolean; admin?: boolean }) {
   const { selectedWarehouse } = useWarehouseContext()
   const showWarehouse = selectedWarehouse === null
   const {
@@ -67,7 +68,7 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
 
   // Register callback for new orders (realtime) - toast is handled globally by NotificationsContext
   useEffect(() => {
-    onNewOrder((_orderNumber) => {
+    onNewOrder(() => {
       // Intentionally empty: sound and toast are handled by NotificationsContext
     })
   }, [onNewOrder])
@@ -216,6 +217,8 @@ export function OrdersContent({ initialOrderId, seller }: { initialOrderId?: str
           </Button>
         )}
       </div>
+
+      {admin && <PaymentReviews />}
 
       {/* Status Cards */}
       <div className="flex flex-wrap gap-2">
