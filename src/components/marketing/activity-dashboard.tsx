@@ -19,6 +19,7 @@ type Report = {
   archive: (Day & { period: "day" | "month" })[]
 }
 
+const measurementStart = "2026-12-21"
 const num = new Intl.NumberFormat("es-VE")
 const dayLabel = (date: string) => date.split("-").reverse().join("/")
 const field = "min-w-0 rounded-md border bg-background px-2 py-1.5 text-sm"
@@ -33,10 +34,11 @@ async function download(data: Report) {
     page.columns.forEach(col => { col.width = 24 })
   }
   const { totals: t } = data
+  const missing = data.end < measurementStart
   sheet("Rango", [["Desde","Hasta","Visitantes únicos","Cuentas","Invitados","Aperturas Android","Aperturas iOS"],
-    [data.start,data.end,t.visitors,t.accounts,t.guests,t.android,t.ios]])
-  sheet("Diario", [["Fecha","Visitantes únicos","Aperturas"],...data.days.map(d => [d.day,d.visitors,d.opens])])
-  sheet("Horas", [["Hora de Venezuela","Aperturas"],...data.hours.map((n,h) => [h + ":00",n])])
+    [data.start,data.end,...[t.visitors,t.accounts,t.guests,t.android,t.ios].map(n => missing ? "Sin datos" : n)]])
+  sheet("Diario", [["Fecha","Visitantes únicos","Aperturas"],...data.days.map(d => [d.day,...(d.day < measurementStart ? ["Sin datos","Sin datos"] : [d.visitors,d.opens])])])
+  sheet("Horas", [["Hora de Venezuela","Aperturas"],...data.hours.map((n,h) => [h + ":00",missing ? "Sin datos" : n])])
   sheet("Histórico", [["Período","Inicio","Visitantes únicos","Aperturas"],
     ...data.archive.map(d => [d.period === "month" ? "Mes" : "Día",d.day,d.visitors,d.opens])])
   const a = document.createElement("a")
@@ -55,6 +57,7 @@ export function ActivityDashboard({ data }: { data: Report }) {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const { overview: o, totals: t } = data
+  const measured = data.days.filter(d => d.day >= measurementStart)
   const peak = Math.max(...data.hours)
   const months = data.archive.filter(row => row.period === "month")
   const disabled = pending || busy
@@ -86,7 +89,7 @@ export function ActivityDashboard({ data }: { data: Report }) {
         {([["Hoy",o.today],["Esta semana",o.week],["Este mes",o.month],["Mes anterior",o.previous]] as const).map(([label,value]) => (
           <Card key={label} className="gap-1 p-4">
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-3xl font-semibold tabular-nums">{num.format(value)}</p>
+            <p className="text-3xl font-semibold tabular-nums">{label === "Mes anterior" && data.date.slice(0,7) === "2026-12" ? "Sin datos" : num.format(value)}</p>
             <p className="text-xs text-muted-foreground">Visitantes únicos</p>
           </Card>
         ))}
@@ -103,6 +106,12 @@ export function ActivityDashboard({ data }: { data: Report }) {
           </form>
         </CardHeader>
         <CardContent className="space-y-5">
+          {data.start < measurementStart && (
+            <p className="rounded-lg bg-muted p-3 text-sm">
+              La medición de visitantes y aperturas comenzó el 21/12/2026. Las fechas anteriores no tienen datos.
+            </p>
+          )}
+          {measured.length > 0 && <>
           <div className="grid gap-4 sm:grid-cols-3">
             <div><strong>{num.format(t.visitors)} visitantes únicos</strong><p className="text-sm text-muted-foreground">{num.format(t.accounts)} cuentas · {num.format(t.guests)} invitados</p></div>
             <div><strong>{num.format(t.android+t.ios)} aperturas</strong><p className="text-sm text-muted-foreground">Android {num.format(t.android)} · iOS {num.format(t.ios)}</p></div>
@@ -111,18 +120,19 @@ export function ActivityDashboard({ data }: { data: Report }) {
           {t.visitors ? (
             <div className="h-64 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data.days}>
+                <LineChart data={measured}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="day" tickFormatter={d => dayLabel(d).slice(0,5)} minTickGap={20} />
                   <YAxis allowDecimals={false} width={44} />
                   <Tooltip labelFormatter={d => dayLabel(String(d))} contentStyle={{ background: "var(--background)" }} />
                   <Legend />
-                  <Line name="Visitantes únicos" dataKey="visitors" stroke="#0d9488" strokeWidth={2} dot={data.days.length<15} />
-                  <Line name="Aperturas" dataKey="opens" stroke="#d97706" strokeWidth={2} dot={data.days.length<15} />
+                  <Line name="Visitantes únicos" dataKey="visitors" stroke="#0d9488" strokeWidth={2} dot={measured.length<15} />
+                  <Line name="Aperturas" dataKey="opens" stroke="#d97706" strokeWidth={2} dot={measured.length<15} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           ) : <p className="rounded-lg bg-muted p-5 text-sm">No hay aperturas registradas en estas fechas. Solo se cuentan versiones de la app con medición activa.</p>}
+          </>}
           <p className="text-xs text-muted-foreground">Cada cuenta o instalación invitada cuenta una vez por período. Una persona que usa ambos modos puede contar dos veces. Las aperturas incluyen el regreso desde segundo plano.</p>
         </CardContent>
       </Card>
