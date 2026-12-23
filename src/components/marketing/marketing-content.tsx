@@ -15,7 +15,6 @@ import { SliderCard } from "@/src/components/marketing/slider-card"
 import { HomePopupCard } from "@/src/components/marketing/home-popup-card"
 
 import { AppPushCard } from "@/src/components/marketing/app-push-card"
-import { AppDownloadsCard } from "@/src/components/marketing/app-downloads-card"
 
 export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
   const { sliderGroups, isLoading, error, upsertSlider, deleteSlider, toggleSliderEnabled, refetch } =
@@ -88,14 +87,6 @@ export function MarketingContent({ isAdmin }: { isAdmin: boolean }) {
         <Button asChild className="self-start">
           <Link href="/admin/marketing/community-manager">Community Manager</Link>
         </Button>
-      )}
-      {isAdmin && (
-        <section className="grid gap-3">
-          <AppDownloadsCard />
-          <Button asChild variant="outline" className="justify-self-start">
-            <Link href="/admin/marketing/activity">Ver actividad de la app</Link>
-          </Button>
-        </section>
       )}
       {isAdmin && <AppPushCard />}
       {isAdmin && <HomePopupCard />}

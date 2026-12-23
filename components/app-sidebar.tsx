@@ -4,7 +4,7 @@ import { parsePanelRole, type PanelRole } from "@/lib/supabase/panel-role"
 
 import * as React from "react"
 import { useEffect, useState } from "react"
-import { Bell, Package, Building2, CreditCard, Users, Truck, UserRound, ShoppingBag, LayoutDashboard, Megaphone, FileBarChart } from "lucide-react"
+import { Bell, Package, Building2, CreditCard, Users, Truck, UserRound, ShoppingBag, LayoutDashboard, Megaphone, Activity, FileBarChart } from "lucide-react"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -87,6 +87,11 @@ const allNavItems = [
     icon: Megaphone,
   },
   {
+    title: "Ver actividades de la app",
+    url: "/admin/app-activity",
+    icon: Activity,
+  },
+  {
     title: "Reportes",
     url: "/admin/reports",
     icon: FileBarChart,
@@ -94,7 +99,7 @@ const allNavItems = [
 ]
 
 // Items hidden for manager role
-const managerHiddenItems = ["Bodegones", "Equipo", "Clientes", "Marketing"]
+const managerHiddenItems = ["Bodegones", "Equipo", "Clientes", "Marketing", "Ver actividades de la app"]
 // Subitems hidden for manager role
 const managerHiddenSubItems = ["Categorías", "Subcategorías"]
 
