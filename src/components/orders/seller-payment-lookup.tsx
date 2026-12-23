@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Search } from "lucide-react"
+import type { Warehouse } from "@/src/models/warehouse.model"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,7 +13,7 @@ import {
 } from "@/src/services/payment-reviews"
 import { AlertReview, ReviewCard, money, reviewTime } from "./payment-reviews"
 
-export function SellerPaymentLookup() {
+export function SellerPaymentLookup({ warehouse }: { warehouse: Pick<Warehouse, "id" | "name"> | null }) {
   const [rows, setRows] = useState<SellerMatch[] | null>(null)
   const [item, setItem] = useState<PaymentReview | null>(null)
   const [busy, setBusy] = useState(false)
@@ -45,7 +46,7 @@ export function SellerPaymentLookup() {
           clear()
           setBusy(true)
           try {
-            const results = await lookupSellerPayments(term)
+            const results = await lookupSellerPayments(term, warehouse?.id ?? null)
             setRows(results)
             if (results.length === 1 && results[0].receipt_id) await open(results[0].receipt_id)
           } catch (err) {
@@ -100,7 +101,7 @@ export function SellerPaymentLookup() {
         <div className="grid gap-3 text-sm" aria-live="polite">
           {!rows && !message && !busy && (
             <p className="text-muted-foreground">
-              Busca en tus sucursales. Si el cliente ya pagó, no solicites otro pago.
+              Busca en {warehouse?.name ?? "tus sucursales"}. Si el cliente ya pagó, no solicites otro pago.
             </p>
           )}
           {rows?.length === 0 && (

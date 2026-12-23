@@ -11,6 +11,7 @@ import {
   Send,
   ShoppingBag,
 } from "lucide-react"
+import type { Warehouse } from "@/src/models/warehouse.model"
 import { Button } from "@/components/ui/button"
 import { getPaymentProofUrl } from "@/src/services/orders.service"
 import {
@@ -402,9 +403,10 @@ export function ReviewCard({
   )
 }
 
-export function PaymentReviews() {
+export function PaymentReviews({ warehouse }: { warehouse: Pick<Warehouse, "id" | "name"> | null }) {
   const [expanded, setExpanded] = useState(false)
   const panelId = useId()
+  const warehouseId = warehouse?.id ?? null
   const [items, setItems] = useState<PaymentReview[]>([])
   const [status, setStatus] = useState("Consultando comprobantes…")
   const [notice, setNotice] = useState("")
@@ -412,7 +414,7 @@ export function PaymentReviews() {
   const refresh = useCallback(async () => {
     const current = ++request.current
     try {
-      const rows = await listPaymentReviews()
+      const rows = await listPaymentReviews(warehouseId)
       if (current === request.current) {
         setItems(rows)
         setStatus("")
@@ -420,7 +422,7 @@ export function PaymentReviews() {
     } catch {
       if (current === request.current) setStatus("No se pudo actualizar la bandeja. Reintenta.")
     }
-  }, [])
+  }, [warehouseId])
   useEffect(() => {
     const tick = () => {
       if (!document.hidden) void refresh()
@@ -459,7 +461,9 @@ export function PaymentReviews() {
                   </span>
                 )}
               </span>
-              <span className="block text-xs font-normal text-muted-foreground">Todas las sucursales</span>
+              <span className="block text-xs font-normal text-muted-foreground">
+                {warehouse?.name ?? "Todas las sucursales"}
+              </span>
             </span>
           </button>
         </h2>

@@ -26,8 +26,10 @@ export type PaymentReview = {
   addresses: { id: string; label: string }[] | null
 }
 
-export async function listPaymentReviews(): Promise<PaymentReview[]> {
-  const { data, error } = await createClient().rpc("pending_payment_reviews")
+export async function listPaymentReviews(warehouseId: string | null): Promise<PaymentReview[]> {
+  const { data, error } = await createClient().rpc("payment_reviews_for_warehouse", {
+    p_warehouse: warehouseId,
+  })
   if (error || !Array.isArray(data)) throw new Error("No se pudieron consultar los comprobantes.")
   return data
 }
@@ -73,8 +75,14 @@ export type SellerMatch = {
   alerted: boolean
 }
 
-export async function lookupSellerPayments(term: string): Promise<SellerMatch[]> {
-  const { data, error } = await createClient().rpc("seller_payment_lookup", { p_search: term })
+export async function lookupSellerPayments(
+  term: string,
+  warehouseId: string | null,
+): Promise<SellerMatch[]> {
+  const { data, error } = await createClient().rpc("seller_payments_for_warehouse", {
+    p_search: term,
+    p_warehouse: warehouseId,
+  })
   if (error || !Array.isArray(data)) {
     throw new Error(
       error?.code === "P0001" ? error.message : "No se pudo consultar el pago. Vuelve a intentarlo.",

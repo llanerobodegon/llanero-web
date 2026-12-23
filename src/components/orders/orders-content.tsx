@@ -48,7 +48,7 @@ const ORDER_STATUS_OPTIONS: OrderStatus[] = [
 ]
 
 export function OrdersContent({ initialOrderId, seller, admin }: { initialOrderId?: string; seller: boolean; admin?: boolean }) {
-  const { selectedWarehouse } = useWarehouseContext()
+  const { selectedWarehouse, isLoading: loadingWarehouse } = useWarehouseContext()
   const showWarehouse = selectedWarehouse === null
   const {
     orders,
@@ -219,8 +219,12 @@ export function OrdersContent({ initialOrderId, seller, admin }: { initialOrderI
         )}
       </div>
 
-      {admin && <PaymentReviews />}
-      {seller && <SellerPaymentLookup />}
+      {admin && !loadingWarehouse && (
+        <PaymentReviews key={selectedWarehouse?.id ?? "all"} warehouse={selectedWarehouse} />
+      )}
+      {seller && !loadingWarehouse && (
+        <SellerPaymentLookup key={selectedWarehouse?.id ?? "all"} warehouse={selectedWarehouse} />
+      )}
 
       {/* Status Cards */}
       <div className="flex flex-wrap gap-2">
